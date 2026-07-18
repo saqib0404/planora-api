@@ -9,11 +9,15 @@ import {
   passwordResetRateLimiter,
   refreshRateLimiter,
   registerRateLimiter,
+  socialAuthRateLimiter,
   verificationRateLimiter,
 } from './auth-rate-limit.middleware.js';
 import {
   changePassword,
+  connectGoogle,
+  disconnectGoogle,
   forgotPassword,
+  googleSignIn,
   login,
   logout,
   logoutAll,
@@ -96,4 +100,24 @@ authRouter.post(
   authenticate,
   passwordResetRateLimiter,
   changePassword,
+);
+
+authRouter.post(
+  '/google',
+  socialAuthRateLimiter,
+  googleSignIn,
+);
+
+authRouter.post(
+  '/google/link',
+  authenticate,
+  socialAuthRateLimiter,
+  connectGoogle,
+);
+
+authRouter.delete(
+  '/google/link',
+  authenticate,
+  socialAuthRateLimiter,
+  disconnectGoogle,
 );

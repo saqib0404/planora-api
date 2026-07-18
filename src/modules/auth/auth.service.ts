@@ -52,26 +52,27 @@ function toAuthUserResponse(
     };
 }
 
-async function createAuthenticationResult(
-    user: AuthUserRecord,
-    session: {
-        sessionId: string;
-        refreshToken: string;
-    },
+export async function createAuthenticationResult(
+  user: AuthUserRecord,
+  session: {
+    sessionId: string;
+    refreshToken: string;
+  },
 ): Promise<AuthenticationResult> {
-    const accessToken = await signAccessToken({
-        userId: user.id,
-        sessionId: session.sessionId,
-        role: user.role,
+  const accessToken =
+    await signAccessToken({
+      userId: user.id,
+      sessionId: session.sessionId,
+      role: user.role,
     });
 
-    return {
-        accessToken,
-        accessTokenExpiresIn:
-            env.JWT_ACCESS_TTL_SECONDS,
-        refreshToken: session.refreshToken,
-        user: toAuthUserResponse(user),
-    };
+  return {
+    accessToken,
+    accessTokenExpiresIn:
+      env.JWT_ACCESS_TTL_SECONDS,
+    refreshToken: session.refreshToken,
+    user: toAuthUserResponse(user),
+  };
 }
 
 export async function registerUser(

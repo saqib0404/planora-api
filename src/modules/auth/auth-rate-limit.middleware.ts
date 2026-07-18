@@ -1,5 +1,23 @@
 import rateLimit from 'express-rate-limit';
 
+
+export const socialAuthRateLimiter =
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    handler(request, response) {
+      response.status(429).json(
+        createRateLimitResponse(
+          request.id as string,
+          'Too many Google authentication attempts. Please try again later.',
+        ),
+      );
+    },
+  });
+
 export const verificationRateLimiter =
   rateLimit({
     windowMs: 60 * 60 * 1000,

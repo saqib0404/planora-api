@@ -146,6 +146,26 @@ export const changePasswordSchema = z
 export type VerifyEmailInput =
     z.infer<typeof verifyEmailSchema>;
 
+export const googleCredentialSchema =
+    z.object({
+        idToken: z
+            .string()
+            .trim()
+            .min(
+                100,
+                'A valid Google ID token is required',
+            )
+            .max(
+                5000,
+                'The Google ID token is too large',
+            ),
+    });
+
+export type GoogleCredentialInput =
+    z.infer<
+        typeof googleCredentialSchema
+    >;
+
 export type ResendVerificationInput =
     z.infer<
         typeof resendVerificationSchema

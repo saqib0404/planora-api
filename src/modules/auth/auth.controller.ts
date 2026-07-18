@@ -25,6 +25,7 @@ import type {
 import {
     changePasswordSchema,
     forgotPasswordSchema,
+    googleCredentialSchema,
     loginSchema,
     registerSchema,
     resendVerificationSchema,
@@ -39,7 +40,91 @@ import {
 } from './token.service.js';
 import { requestEmailVerification, verifyEmailAddress } from './email-verification.service.js';
 import { requestPasswordReset, changePassword as changeUserPassword, resetPasswordWithToken } from './password-recovery.service.js';
+import { authenticateWithGoogle, linkGoogleAccount, unlinkGoogleAccount } from './google-auth.service.js';
 
+
+export const googleSignIn:
+    RequestHandler =
+    async (request, response) => {
+        const input =
+            googleCredentialSchema.parse(
+                request.body,
+            );
+
+        const result =
+            await authenticateWithGoogle(
+                input.idToken,
+                getSessionMetadata(request),
+            );
+
+        sendAuthenticationResponse(
+            response,
+            200,
+            result,
+        );
+    };
+
+export const connectGoogle:
+    RequestHandler =
+    async (request, response) => {
+        if (!request.auth) {
+            throw new AppError(
+                401,
+                'Authentication is required',
+                'AUTHENTICATION_REQUIRED',
+            );
+        }
+
+        const input =
+            googleCredentialSchema.parse(
+                request.body,
+            );
+
+        const result =
+            await linkGoogleAccount(
+                request.auth.userId,
+                input.idToken,
+                getSessionMetadata(request),
+            );
+
+        response.status(200).json({
+            success: true,
+
+            message: result.alreadyLinked
+                ? 'Google is already connected to this account'
+                : 'Google was connected successfully',
+
+            data: result,
+        });
+    };
+
+export const disconnectGoogle:
+    RequestHandler =
+    async (request, response) => {
+        if (!request.auth) {
+            throw new AppError(
+                401,
+                'Authentication is required',
+                'AUTHENTICATION_REQUIRED',
+            );
+        }
+
+        const result =
+            await unlinkGoogleAccount(
+                request.auth.userId,
+                getSessionMetadata(request),
+            );
+
+        response.status(200).json({
+            success: true,
+
+            message: result.alreadyUnlinked
+                ? 'Google is not connected to this account'
+                : 'Google was disconnected successfully',
+
+            data: result,
+        });
+    };
 export const verifyEmail: RequestHandler =
     async (request, response) => {
         const input = verifyEmailSchema.parse(

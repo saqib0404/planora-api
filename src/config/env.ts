@@ -135,6 +135,21 @@ const envSchema = z.object({
     .min(10)
     .max(60)
     .default(30),
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .trim()
+    .min(1, 'GOOGLE_CLIENT_ID is required')
+    .refine(
+      (value) =>
+        value.endsWith(
+          '.apps.googleusercontent.com',
+        ),
+      {
+        message:
+          'GOOGLE_CLIENT_ID must be a valid Google OAuth client ID',
+      },
+    ),
+
 }).superRefine((value, context) => {
   if (
     value.EMAIL_PROVIDER === 'resend' &&
