@@ -75,7 +75,11 @@ app.use(
             'Content-Type',
             'Authorization',
             'X-Request-Id',
+            'X-CSRF-Token',
             'Idempotency-Key',
+        ],
+        exposedHeaders: [
+            'X-Request-Id',
         ],
     }),
 );

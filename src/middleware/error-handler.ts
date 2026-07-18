@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 
 import { AppError } from '../common/errors/app-error.js';
 import { env } from '../config/env.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _next) => {
   req.log.error(
@@ -30,6 +31,43 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
     });
 
     return;
+  }
+
+  if (
+    error instanceof
+    Prisma.PrismaClientKnownRequestError
+  ) {
+    if (error.code === 'P2002') {
+      res.status(409).json({
+        success: false,
+
+        error: {
+          code: 'UNIQUE_CONSTRAINT_VIOLATION',
+          message:
+            'A record already exists with one or more of the submitted values',
+        },
+
+        requestId: req.id,
+      });
+
+      return;
+    }
+
+    if (error.code === 'P2025') {
+      res.status(404).json({
+        success: false,
+
+        error: {
+          code: 'RECORD_NOT_FOUND',
+          message:
+            'The requested record could not be found',
+        },
+
+        requestId: req.id,
+      });
+
+      return;
+    }
   }
 
   if (error instanceof AppError) {
