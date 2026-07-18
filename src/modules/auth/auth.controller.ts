@@ -23,8 +23,13 @@ import type {
     SessionMetadata,
 } from './auth.types.js';
 import {
+    changePasswordSchema,
+    forgotPasswordSchema,
     loginSchema,
     registerSchema,
+    resendVerificationSchema,
+    resetPasswordSchema,
+    verifyEmailSchema,
 } from './auth.validation.js';
 import {
     CSRF_TOKEN_BYTES,
@@ -32,6 +37,127 @@ import {
 import {
     generateOpaqueToken,
 } from './token.service.js';
+import { requestEmailVerification, verifyEmailAddress } from './email-verification.service.js';
+import { requestPasswordReset, changePassword as changeUserPassword, resetPasswordWithToken } from './password-recovery.service.js';
+
+export const verifyEmail: RequestHandler =
+    async (request, response) => {
+        const input = verifyEmailSchema.parse(
+            request.body,
+        );
+
+        const result =
+            await verifyEmailAddress(
+                input.token,
+            );
+
+        response.status(200).json({
+            success: true,
+
+            message: result.alreadyVerified
+                ? 'The email address is already verified'
+                : 'The email address was verified successfully',
+
+            data: result,
+        });
+    };
+
+export const resendVerification:
+    RequestHandler =
+    async (request, response) => {
+        const input =
+            resendVerificationSchema.parse(
+                request.body,
+            );
+
+        await requestEmailVerification(
+            input.email,
+        );
+
+        response.status(202).json({
+            success: true,
+
+            message:
+                'If the account exists and requires verification, a verification email has been sent.',
+        });
+    };
+
+export const forgotPassword:
+    RequestHandler =
+    async (request, response) => {
+        const input =
+            forgotPasswordSchema.parse(
+                request.body,
+            );
+
+        await requestPasswordReset(
+            input.email,
+        );
+
+        response.status(202).json({
+            success: true,
+
+            message:
+                'If an active account exists for this email address, password-reset instructions have been sent.',
+        });
+    };
+
+export const resetPassword:
+    RequestHandler =
+    async (request, response) => {
+        const input =
+            resetPasswordSchema.parse(
+                request.body,
+            );
+
+        await resetPasswordWithToken(
+            input.token,
+            input.password,
+            getSessionMetadata(request),
+        );
+
+        clearAuthenticationCookies(response);
+
+        response.status(200).json({
+            success: true,
+
+            message:
+                'The password was reset successfully. Sign in with the new password.',
+        });
+    };
+
+export const changePassword:
+    RequestHandler =
+    async (request, response) => {
+        if (!request.auth) {
+            throw new AppError(
+                401,
+                'Authentication is required',
+                'AUTHENTICATION_REQUIRED',
+            );
+        }
+
+        const input =
+            changePasswordSchema.parse(
+                request.body,
+            );
+
+        await changeUserPassword(
+            request.auth.userId,
+            input.currentPassword,
+            input.newPassword,
+            getSessionMetadata(request),
+        );
+
+        clearAuthenticationCookies(response);
+
+        response.status(200).json({
+            success: true,
+
+            message:
+                'The password was changed successfully. All sessions have been signed out.',
+        });
+    };
 
 function getSessionMetadata(
     request: Request,
@@ -99,6 +225,14 @@ function sendAuthenticationResponse(
             csrfToken,
 
             user: result.user,
+
+            ...(typeof result.verificationEmailSent ===
+                'boolean'
+                ? {
+                    verificationEmailSent:
+                        result.verificationEmailSent,
+                }
+                : {}),
         },
     });
 }

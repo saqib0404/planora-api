@@ -42,5 +42,6 @@ export interface AuthenticationResult {
     accessToken: string;
     accessTokenExpiresIn: number;
     refreshToken: string;
+    verificationEmailSent?: boolean;
     user: AuthUserResponse;
 }

@@ -35,6 +35,7 @@ import {
 import {
     signAccessToken,
 } from './token.service.js';
+import { deliverEmailVerification, replaceEmailVerificationToken } from './email-verification.service.js';
 
 function toAuthUserResponse(
     user: AuthUserRecord,
@@ -74,94 +75,123 @@ async function createAuthenticationResult(
 }
 
 export async function registerUser(
-    input: RegisterInput,
-    metadata: SessionMetadata,
+  input: RegisterInput,
+  metadata: SessionMetadata,
 ): Promise<AuthenticationResult> {
-    const availability =
-        await checkIdentityAvailability(
-            input.email,
-            input.username,
-        );
-
-    if (availability.emailTaken) {
-        throw new AppError(
-            409,
-            'An account already exists with this email address',
-            'EMAIL_ALREADY_REGISTERED',
-        );
-    }
-
-    if (availability.usernameTaken) {
-        throw new AppError(
-            409,
-            'This username is already in use',
-            'USERNAME_ALREADY_TAKEN',
-        );
-    }
-
-    const passwordHash = await hashPassword(
-        input.password,
+  const availability =
+    await checkIdentityAvailability(
+      input.email,
+      input.username,
     );
 
-    try {
-        const result = await prisma.$transaction(
-            async (transaction) => {
-                const user =
-                    await transaction.user.create({
-                        data: {
-                            email: input.email,
-                            passwordHash,
+  if (availability.emailTaken) {
+    throw new AppError(
+      409,
+      'An account already exists with this email address',
+      'EMAIL_ALREADY_REGISTERED',
+    );
+  }
 
-                            profile: {
-                                create: {
-                                    username: input.username,
-                                    displayName:
-                                        input.displayName,
-                                    timezone: input.timezone,
-                                },
-                            },
+  if (availability.usernameTaken) {
+    throw new AppError(
+      409,
+      'This username is already in use',
+      'USERNAME_ALREADY_TAKEN',
+    );
+  }
 
-                            notificationPreference: {
-                                create: {},
-                            },
-                        },
+  const passwordHash =
+    await hashPassword(input.password);
 
-                        select: authUserSelect,
-                    });
+  try {
+    const result = await prisma.$transaction(
+      async (transaction) => {
+        const user =
+          await transaction.user.create({
+            data: {
+              email: input.email,
+              passwordHash,
 
-                const session =
-                    await createRefreshSession(
-                        transaction,
-                        user.id,
-                        metadata,
-                    );
+              profile: {
+                create: {
+                  username: input.username,
 
-                return {
-                    user,
-                    session,
-                };
+                  displayName:
+                    input.displayName,
+
+                  timezone:
+                    input.timezone,
+                },
+              },
+
+              notificationPreference: {
+                create: {},
+              },
             },
-        );
 
-        return createAuthenticationResult(
-            result.user,
-            result.session,
-        );
-    } catch (error) {
-        if (
-            error instanceof
-            Prisma.PrismaClientKnownRequestError &&
-            error.code === 'P2002'
-        ) {
-            throw new AppError(
-                409,
-                'The email address or username is already registered',
-                'IDENTITY_ALREADY_REGISTERED',
-            );
-        }
+            select: authUserSelect,
+          });
 
-        throw error;
+        const session =
+          await createRefreshSession(
+            transaction,
+            user.id,
+            metadata,
+          );
+
+        const verificationToken =
+          await replaceEmailVerificationToken(
+            transaction,
+            user.id,
+          );
+
+        return {
+          user,
+          session,
+          verificationToken,
+        };
+      },
+    );
+
+    const authenticationResult =
+      await createAuthenticationResult(
+        result.user,
+        result.session,
+      );
+
+    const verificationEmailSent =
+      await deliverEmailVerification({
+        userId: result.user.id,
+        email: result.user.email,
+
+        displayName:
+          result.user.profile
+            ?.displayName ??
+          'Planora user',
+
+        token:
+          result.verificationToken,
+      });
+
+    return {
+      ...authenticationResult,
+      verificationEmailSent,
+    };
+  } catch (error) {
+    if (
+      error instanceof
+        Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new AppError(
+        409,
+        'The email address or username is already registered',
+        'IDENTITY_ALREADY_REGISTERED',
+      );
     }
+
+    throw error;
+  }
 }
 
 export async function loginUser(

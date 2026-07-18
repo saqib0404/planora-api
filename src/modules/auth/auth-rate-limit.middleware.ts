@@ -1,5 +1,56 @@
 import rateLimit from 'express-rate-limit';
 
+export const verificationRateLimiter =
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    handler(request, response) {
+      response.status(429).json(
+        createRateLimitResponse(
+          request.id as string,
+          'Too many verification requests. Please try again later.',
+        ),
+      );
+    },
+  });
+
+export const passwordRecoveryRateLimiter =
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    handler(request, response) {
+      response.status(429).json(
+        createRateLimitResponse(
+          request.id as string,
+          'Too many password-recovery requests. Please try again later.',
+        ),
+      );
+    },
+  });
+
+export const passwordResetRateLimiter =
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    handler(request, response) {
+      response.status(429).json(
+        createRateLimitResponse(
+          request.id as string,
+          'Too many password-reset attempts. Please try again later.',
+        ),
+      );
+    },
+  });
+
 function createRateLimitResponse(
     requestId: string | undefined,
     message: string,
