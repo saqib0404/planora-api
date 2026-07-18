@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import {
+  Router,
+} from 'express';
 
 import {
   authenticate,
@@ -29,10 +31,36 @@ import {
   verifyEmail,
 } from './auth.controller.js';
 import {
+  listSessions,
+  revokeOtherSessions,
+  revokeSession,
+} from './auth-session.controller.js';
+import {
   validateCsrfToken,
 } from './csrf.middleware.js';
 
-export const authRouter = Router();
+export const authRouter =
+  Router();
+
+authRouter.use(
+  (
+    _request,
+    response,
+    next,
+  ) => {
+    response.setHeader(
+      'Cache-Control',
+      'no-store',
+    );
+
+    response.setHeader(
+      'Pragma',
+      'no-cache',
+    );
+
+    next();
+  },
+);
 
 authRouter.post(
   '/register',
@@ -69,6 +97,24 @@ authRouter.get(
   '/me',
   authenticate,
   me,
+);
+
+authRouter.get(
+  '/sessions',
+  authenticate,
+  listSessions,
+);
+
+authRouter.delete(
+  '/sessions/others',
+  authenticate,
+  revokeOtherSessions,
+);
+
+authRouter.delete(
+  '/sessions/:sessionId',
+  authenticate,
+  revokeSession,
 );
 
 authRouter.post(

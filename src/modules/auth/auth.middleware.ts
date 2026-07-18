@@ -2,12 +2,16 @@ import type {
     RequestHandler,
 } from 'express';
 
-import { AppError } from '../../common/errors/app-error.js';
+import {
+    AppError,
+} from '../../common/errors/app-error.js';
 import {
     UserRole,
     UserStatus,
 } from '../../generated/prisma/client.js';
-import { prisma } from '../../lib/prisma.js';
+import {
+    prisma,
+} from '../../lib/prisma.js';
 import {
     verifyAccessToken,
 } from './token.service.js';
@@ -27,7 +31,8 @@ function readBearerToken(
     ] = authorizationHeader.split(' ');
 
     if (
-        scheme?.toLowerCase() !== 'bearer' ||
+        scheme?.toLowerCase() !==
+        'bearer' ||
         !token
     ) {
         return null;
@@ -36,11 +41,19 @@ function readBearerToken(
     return token;
 }
 
-export const authenticate: RequestHandler =
-    async (request, _response, next) => {
-        const accessToken = readBearerToken(
-            request.get('authorization'),
-        );
+export const authenticate:
+    RequestHandler =
+    async (
+        request,
+        _response,
+        next,
+    ) => {
+        const accessToken =
+            readBearerToken(
+                request.get(
+                    'authorization',
+                ),
+            );
 
         if (!accessToken) {
             throw new AppError(
@@ -51,35 +64,41 @@ export const authenticate: RequestHandler =
         }
 
         const claims =
-            await verifyAccessToken(accessToken);
+            await verifyAccessToken(
+                accessToken,
+            );
 
         const session =
-            await prisma.refreshSession.findUnique({
-                where: {
-                    id: claims.sessionId,
-                },
+            await prisma.refreshSession
+                .findUnique({
+                    where: {
+                        id: claims.sessionId,
+                    },
 
-                select: {
-                    userId: true,
-                    expiresAt: true,
-                    revokedAt: true,
+                    select: {
+                        userId: true,
+                        expiresAt: true,
+                        revokedAt: true,
 
-                    user: {
-                        select: {
-                            id: true,
-                            role: true,
-                            status: true,
-                            deletedAt: true,
+                        user: {
+                            select: {
+                                id: true,
+                                role: true,
+                                status: true,
+                                deletedAt: true,
+                                emailVerifiedAt: true,
+                            },
                         },
                     },
-                },
-            });
+                });
 
         if (
             !session ||
-            session.userId !== claims.userId ||
+            session.userId !==
+            claims.userId ||
             session.revokedAt ||
-            session.expiresAt.getTime() <= Date.now()
+            session.expiresAt
+                .getTime() <= Date.now()
         ) {
             throw new AppError(
                 401,
@@ -102,9 +121,50 @@ export const authenticate: RequestHandler =
 
         request.auth = {
             userId: session.user.id,
-            sessionId: claims.sessionId,
+            sessionId:
+                claims.sessionId,
             role: session.user.role,
+
+            emailVerified:
+                session.user
+                    .emailVerifiedAt !== null,
         };
+
+        next();
+    };
+
+export const requireVerifiedEmail:
+    RequestHandler =
+    (
+        request,
+        _response,
+        next,
+    ) => {
+        if (!request.auth) {
+            next(
+                new AppError(
+                    401,
+                    'Authentication is required',
+                    'AUTHENTICATION_REQUIRED',
+                ),
+            );
+
+            return;
+        }
+
+        if (
+            !request.auth.emailVerified
+        ) {
+            next(
+                new AppError(
+                    403,
+                    'Verify your email address before performing this action',
+                    'EMAIL_VERIFICATION_REQUIRED',
+                ),
+            );
+
+            return;
+        }
 
         next();
     };

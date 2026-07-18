@@ -25,6 +25,7 @@ export const authUserSelect = {
 export const credentialUserSelect = {
     ...authUserSelect,
     passwordHash: true,
+    deletedAt: true,
 } satisfies Prisma.UserSelect;
 
 export type AuthUserRecord =

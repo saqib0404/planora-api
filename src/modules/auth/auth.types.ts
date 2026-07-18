@@ -9,9 +9,10 @@ export interface SessionMetadata {
 }
 
 export interface AuthContext {
-    userId: string;
-    sessionId: string;
-    role: UserRole;
+  userId: string;
+  sessionId: string;
+  role: UserRole;
+  emailVerified: boolean;
 }
 
 export interface AccessTokenClaims {

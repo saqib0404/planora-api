@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+export const sessionIdParamSchema =
+    z.object({
+        sessionId: z
+            .string()
+            .uuid(
+                'The session ID must be a valid UUID',
+            ),
+    });
+
 const emailSchema = z
     .string()
     .trim()

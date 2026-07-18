@@ -149,6 +149,19 @@ const envSchema = z.object({
           'GOOGLE_CLIENT_ID must be a valid Google OAuth client ID',
       },
     ),
+  AUTH_SESSION_RETENTION_DAYS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(365)
+    .default(30),
+
+  AUTH_TOKEN_RETENTION_DAYS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(90)
+    .default(7),
 
 }).superRefine((value, context) => {
   if (
