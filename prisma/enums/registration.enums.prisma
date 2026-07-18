@@ -1,0 +1,36 @@
+enum RegistrationStatus {
+  PENDING_PAYMENT
+  PENDING_APPROVAL
+  WAITLISTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  BANNED
+  EXPIRED
+}
+
+enum RegistrationSource {
+  SELF
+  INVITATION
+  ADMIN
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+  EXPIRED
+}
+
+enum TicketStatus {
+  ACTIVE
+  USED
+  REVOKED
+  EXPIRED
+}
+
+enum CheckInMethod {
+  QR
+  MANUAL
+}

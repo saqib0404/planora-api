@@ -1,0 +1,49 @@
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(320)
+  passwordHash    String?    @db.VarChar(255)
+  role            UserRole   @default(USER)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  profile                UserProfile?
+  notificationPreference NotificationPreference?
+  oauthAccounts          OAuthAccount[]
+  refreshSessions        RefreshSession[]
+  verificationTokens     EmailVerificationToken[]
+  passwordResetTokens    PasswordResetToken[]
+
+  organizedEvents       Event[]              @relation("EventOrganizer")
+  createdCategories     Category[]           @relation("CategoryCreator")
+  staffAssignments      EventStaff[]         @relation("EventStaffUser")
+  staffAssignmentsAdded EventStaff[]         @relation("EventStaffAddedBy")
+  checklistAssignments  EventChecklistItem[] @relation("ChecklistAssignee")
+  bookmarks             EventBookmark[]
+
+  registrations         EventRegistration[] @relation("RegistrationUser")
+  registrationDecisions EventRegistration[] @relation("RegistrationReviewer")
+  registrationBans      EventRegistration[] @relation("RegistrationBanner")
+
+  invitationsSent     EventInvitation[] @relation("InvitationSender")
+  invitationsReceived EventInvitation[] @relation("InvitationRecipient")
+
+  refundRequests RefundRequest[] @relation("RefundRequester")
+  refundReviews  RefundRequest[] @relation("RefundReviewer")
+
+  checkInsPerformed CheckInRecord[] @relation("CheckInStaff")
+  notifications     Notification[]
+
+  reportsFiled    EventReport[] @relation("ReportReporter")
+  reportsReviewed EventReport[] @relation("ReportReviewer")
+
+  auditLogs AuditLog[]
+
+  @@index([role, status])
+  @@index([status, createdAt])
+  @@index([deletedAt])
+  @@map("users")
+}

@@ -1,0 +1,15 @@
+model NotificationPreference {
+  id                       String   @id @default(uuid()) @db.Uuid
+  userId                   String   @unique @db.Uuid
+  inAppEnabled             Boolean  @default(true)
+  emailInvitations         Boolean  @default(true)
+  emailRegistrationUpdates Boolean  @default(true)
+  emailEventReminders      Boolean  @default(true)
+  emailMarketing           Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}

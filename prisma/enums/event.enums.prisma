@@ -1,0 +1,34 @@
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+  ARCHIVED
+}
+
+enum EventVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+enum EventFormat {
+  IN_PERSON
+  ONLINE
+  HYBRID
+}
+
+enum PricingType {
+  FREE
+  PAID
+}
+
+enum StaffRole {
+  MANAGER
+  CHECK_IN_STAFF
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
