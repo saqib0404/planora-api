@@ -133,44 +133,108 @@ export interface ParsedRefreshToken {
 }
 
 export function createRefreshTokenValue(
-    sessionId: string,
-    secret: string,
+  sessionId: string,
+  secret: string,
 ): string {
-    return `${sessionId}.${secret}`;
+  return createCompositeTokenValue(
+    sessionId,
+    secret,
+  );
 }
 
 export function parseRefreshTokenValue(
-    refreshToken: string,
+  refreshToken: string,
 ): ParsedRefreshToken | null {
-    const separatorIndex = refreshToken.indexOf('.');
+  const parsed =
+    parseCompositeTokenValue(
+      refreshToken,
+    );
+
+  if (!parsed) {
+    return null;
+  }
+
+  return {
+    sessionId: parsed.id,
+    secret: parsed.secret,
+  };
+}
+
+export function verifyOpaqueToken(
+    token: string,
+    storedHash: string,
+): boolean {
+    if (!/^[a-f0-9]{64}$/i.test(storedHash)) {
+        return false;
+    }
+
+    const actualDigest = Buffer.from(
+        hashOpaqueToken(token),
+        'hex',
+    );
+
+    const expectedDigest = Buffer.from(
+        storedHash,
+        'hex',
+    );
+
+    if (
+        actualDigest.length !==
+        expectedDigest.length
+    ) {
+        return false;
+    }
+
+    return timingSafeEqual(
+        actualDigest,
+        expectedDigest,
+    );
+}
+
+export interface ParsedCompositeToken {
+    id: string;
+    secret: string;
+}
+
+export function createCompositeTokenValue(
+    id: string,
+    secret: string,
+): string {
+    return `${id}.${secret}`;
+}
+
+export function parseCompositeTokenValue(
+    token: string,
+): ParsedCompositeToken | null {
+    const separatorIndex = token.indexOf('.');
 
     if (separatorIndex <= 0) {
         return null;
     }
 
-    const sessionId = refreshToken.slice(
+    const id = token.slice(
         0,
         separatorIndex,
     );
 
-    const secret = refreshToken.slice(
+    const secret = token.slice(
         separatorIndex + 1,
     );
 
-    const uuidResult = z
+    const idResult = z
         .string()
         .uuid()
-        .safeParse(sessionId);
+        .safeParse(id);
 
     if (
-        !uuidResult.success ||
+        !idResult.success ||
         secret.length < 32
     ) {
         return null;
     }
 
     return {
-        sessionId,
+        id,
         secret,
     };
 }

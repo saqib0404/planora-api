@@ -26,8 +26,9 @@ import {
     generateOpaqueToken,
     hashOpaqueToken,
     parseRefreshTokenValue,
-    secureTokenEquals,
+    verifyOpaqueToken,
 } from './token.service.js';
+
 
 export interface CreatedRefreshSession {
     sessionId: string;
@@ -182,10 +183,10 @@ export async function rotateRefreshSession(
                 }
 
                 const secretMatches =
-                    secureTokenEquals(
+                    verifyOpaqueToken(
                         parsedToken.secret,
                         currentSession.tokenHash,
-                    );
+                    )
 
                 if (!secretMatches) {
                     return {
@@ -370,7 +371,7 @@ export async function revokeRefreshSession(
     if (
         !session ||
         session.revokedAt ||
-        !secureTokenEquals(
+        !verifyOpaqueToken(
             parsedToken.secret,
             session.tokenHash,
         )

@@ -19,9 +19,30 @@ import {
     secureTokenEquals,
     signAccessToken,
     verifyAccessToken,
+    verifyOpaqueToken,
 } from './token.service.js';
 
 describe('token service', () => {
+
+    it('verifies a raw opaque token against its stored hash', () => {
+        const token = generateOpaqueToken();
+        const tokenHash = hashOpaqueToken(token);
+
+        expect(
+            verifyOpaqueToken(
+                token,
+                tokenHash,
+            ),
+        ).toBe(true);
+
+        expect(
+            verifyOpaqueToken(
+                generateOpaqueToken(),
+                tokenHash,
+            ),
+        ).toBe(false);
+    });
+
     it('signs and verifies an access token', async () => {
         const userId = randomUUID();
         const sessionId = randomUUID();

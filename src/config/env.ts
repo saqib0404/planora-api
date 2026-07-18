@@ -103,6 +103,50 @@ const envSchema = z.object({
     .default('lax'),
 
   COOKIE_DOMAIN: optionalNonEmptyString,
+
+  CLIENT_APP_URL: z
+    .string()
+    .url()
+    .default('http://localhost:3000'),
+
+  EMAIL_PROVIDER: z
+    .enum(['console', 'resend'])
+    .default('console'),
+
+  EMAIL_FROM: z
+    .string()
+    .min(3)
+    .default(
+      'Planora <no-reply@planora.local>',
+    ),
+
+  RESEND_API_KEY: optionalNonEmptyString,
+
+  EMAIL_VERIFICATION_TTL_HOURS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(168)
+    .default(24),
+
+  PASSWORD_RESET_TTL_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(10)
+    .max(60)
+    .default(30),
+}).superRefine((value, context) => {
+  if (
+    value.EMAIL_PROVIDER === 'resend' &&
+    !value.RESEND_API_KEY
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['RESEND_API_KEY'],
+      message:
+        'RESEND_API_KEY is required when EMAIL_PROVIDER is resend',
+    });
+  }
 });
 
 const result = envSchema.safeParse(process.env);

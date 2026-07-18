@@ -72,6 +72,94 @@ export const loginSchema = z.object({
         .max(128),
 });
 
+export const verifyEmailSchema = z.object({
+    token: z
+        .string()
+        .trim()
+        .min(40, 'Verification token is required')
+        .max(500),
+});
+
+export const resendVerificationSchema =
+    z.object({
+        email: emailSchema,
+    });
+
+export const forgotPasswordSchema =
+    z.object({
+        email: emailSchema,
+    });
+
+export const resetPasswordSchema = z
+    .object({
+        token: z
+            .string()
+            .trim()
+            .min(40, 'Reset token is required')
+            .max(500),
+
+        password: passwordSchema,
+
+        confirmPassword: z.string(),
+    })
+    .refine(
+        (input) =>
+            input.password ===
+            input.confirmPassword,
+        {
+            path: ['confirmPassword'],
+            message: 'Passwords do not match',
+        },
+    );
+
+export const changePasswordSchema = z
+    .object({
+        currentPassword: z
+            .string()
+            .min(1, 'Current password is required')
+            .max(128),
+
+        newPassword: passwordSchema,
+
+        confirmPassword: z.string(),
+    })
+    .refine(
+        (input) =>
+            input.newPassword ===
+            input.confirmPassword,
+        {
+            path: ['confirmPassword'],
+            message: 'Passwords do not match',
+        },
+    )
+    .refine(
+        (input) =>
+            input.currentPassword !==
+            input.newPassword,
+        {
+            path: ['newPassword'],
+            message:
+                'The new password must be different from the current password',
+        },
+    );
+
+export type VerifyEmailInput =
+    z.infer<typeof verifyEmailSchema>;
+
+export type ResendVerificationInput =
+    z.infer<
+        typeof resendVerificationSchema
+    >;
+
+export type ForgotPasswordInput =
+    z.infer<typeof forgotPasswordSchema>;
+
+export type ResetPasswordInput =
+    z.infer<typeof resetPasswordSchema>;
+
+export type ChangePasswordInput =
+    z.infer<typeof changePasswordSchema>;
+
 export type RegisterInput = z.infer<
     typeof registerSchema
 >;
