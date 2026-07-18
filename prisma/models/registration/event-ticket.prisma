@@ -1,0 +1,19 @@
+model EventTicket {
+  id             String       @id @default(uuid()) @db.Uuid
+  registrationId String       @unique @db.Uuid
+  ticketNumber   String       @unique @db.VarChar(40)
+  qrTokenHash    String       @unique @db.VarChar(255)
+  status         TicketStatus @default(ACTIVE)
+  issuedAt       DateTime     @default(now())
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  checkIn CheckInRecord?
+
+  @@index([status, expiresAt])
+  @@map("event_tickets")
+}

@@ -1,0 +1,42 @@
+model EventRegistration {
+  id                 String             @id @default(uuid()) @db.Uuid
+  registrationCode   String             @unique @db.VarChar(30)
+  eventId            String             @db.Uuid
+  userId             String             @db.Uuid
+  invitationId       String?            @unique @db.Uuid
+  status             RegistrationStatus
+  source             RegistrationSource @default(SELF)
+  waitlistPosition   Int?
+  requestedAt        DateTime           @default(now())
+  reviewedAt         DateTime?
+  reviewedById       String?            @db.Uuid
+  reviewNote         String?            @db.VarChar(500)
+  cancelledAt        DateTime?
+  cancellationReason String?            @db.VarChar(500)
+  bannedAt           DateTime?
+  bannedById         String?            @db.Uuid
+  banReason          String?            @db.VarChar(500)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  user User @relation("RegistrationUser", fields: [userId], references: [id], onDelete: Restrict)
+
+  invitation EventInvitation? @relation(fields: [invitationId], references: [id], onDelete: SetNull)
+
+  reviewedBy User? @relation("RegistrationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  bannedBy User? @relation("RegistrationBanner", fields: [bannedById], references: [id], onDelete: SetNull)
+
+  payments Payment[]
+  ticket   EventTicket?
+  review   Review?
+
+  @@unique([eventId, userId])
+  @@index([eventId, status, requestedAt])
+  @@index([userId, status, requestedAt])
+  @@index([eventId, waitlistPosition])
+  @@index([reviewedById, reviewedAt])
+  @@map("event_registrations")
+}
