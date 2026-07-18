@@ -1,0 +1,25 @@
+model EventReport {
+  id             String       @id @default(uuid()) @db.Uuid
+  eventId        String       @db.Uuid
+  reporterId     String       @db.Uuid
+  reviewedById   String?      @db.Uuid
+  reason         ReportReason
+  details        String       @db.VarChar(1500)
+  status         ReportStatus @default(OPEN)
+  resolutionNote String?      @db.VarChar(1000)
+  reviewedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  reviewedBy User? @relation("ReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, reporterId])
+  @@index([status, createdAt])
+  @@index([eventId, status])
+  @@index([reviewedById, reviewedAt])
+  @@map("event_reports")
+}

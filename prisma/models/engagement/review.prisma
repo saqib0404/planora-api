@@ -1,0 +1,20 @@
+model Review {
+  id                String       @id @default(uuid()) @db.Uuid
+  registrationId    String       @unique @db.Uuid
+  rating            Int
+  title             String?      @db.VarChar(120)
+  comment           String       @db.VarChar(2000)
+  status            ReviewStatus @default(PUBLISHED)
+  organizerResponse String?      @db.VarChar(1000)
+  respondedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  deletedAt         DateTime?
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([rating, createdAt])
+  @@index([deletedAt])
+  @@map("reviews")
+}
