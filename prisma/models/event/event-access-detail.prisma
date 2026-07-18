@@ -1,0 +1,14 @@
+model EventAccessDetail {
+  id                 String   @id @default(uuid()) @db.Uuid
+  eventId            String   @unique @db.Uuid
+  exactVenueAddress  String?  @db.Text
+  meetingUrl         String?  @db.Text
+  accessInstructions String?  @db.Text
+  contactPhone       String?  @db.VarChar(30)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("event_access_details")
+}

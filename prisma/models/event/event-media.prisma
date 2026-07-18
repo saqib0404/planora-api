@@ -1,0 +1,16 @@
+model EventMedia {
+  id        String    @id @default(uuid()) @db.Uuid
+  eventId   String    @db.Uuid
+  type      MediaType @default(IMAGE)
+  url       String    @db.Text
+  publicId  String?   @db.VarChar(255)
+  altText   String?   @db.VarChar(180)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, sortOrder])
+  @@index([eventId])
+  @@map("event_media")
+}

@@ -1,0 +1,21 @@
+model EventChecklistItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  eventId      String    @db.Uuid
+  title        String    @db.VarChar(160)
+  description  String?   @db.Text
+  dueAt        DateTime?
+  assignedToId String?   @db.Uuid
+  sortOrder    Int       @default(0)
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  assignedTo User? @relation("ChecklistAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, completedAt])
+  @@index([eventId, sortOrder])
+  @@index([assignedToId, dueAt])
+  @@map("event_checklist_items")
+}

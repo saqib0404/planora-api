@@ -1,0 +1,61 @@
+model Event {
+  id                   String          @id @default(uuid()) @db.Uuid
+  organizerId          String          @db.Uuid
+  categoryId           String?         @db.Uuid
+  title                String          @db.VarChar(160)
+  slug                 String          @unique @db.VarChar(190)
+  summary              String          @db.VarChar(300)
+  description          String          @db.Text
+  status               EventStatus     @default(DRAFT)
+  visibility           EventVisibility @default(PUBLIC)
+  format               EventFormat
+  pricingType          PricingType     @default(FREE)
+  fee                  Decimal         @default(0) @db.Decimal(12, 2)
+  currency             String          @default("BDT") @db.Char(3)
+  capacity             Int?
+  waitlistEnabled      Boolean         @default(true)
+  approvalRequired     Boolean         @default(false)
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  startAt              DateTime
+  endAt                DateTime
+  timezone             String          @default("Asia/Dhaka") @db.VarChar(64)
+  locationLabel        String?         @db.VarChar(160)
+  city                 String?         @db.VarChar(100)
+  countryCode          String?         @db.Char(2)
+  latitude             Decimal?        @db.Decimal(9, 6)
+  longitude            Decimal?        @db.Decimal(9, 6)
+  coverImageUrl        String?         @db.Text
+  isFeatured           Boolean         @default(false)
+  featuredAt           DateTime?
+  publishedAt          DateTime?
+  cancelledAt          DateTime?
+  cancellationReason   String?         @db.VarChar(500)
+  completedAt          DateTime?
+  version              Int             @default(1)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime?
+
+  organizer User @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  accessDetail  EventAccessDetail?
+  media         EventMedia[]
+  staff         EventStaff[]
+  checklist     EventChecklistItem[]
+  bookmarks     EventBookmark[]
+  registrations EventRegistration[]
+  invitations   EventInvitation[]
+  reports       EventReport[]
+
+  @@index([status, startAt])
+  @@index([visibility, status, startAt])
+  @@index([organizerId, status, startAt])
+  @@index([categoryId, status, startAt])
+  @@index([city, startAt])
+  @@index([isFeatured, featuredAt])
+  @@index([deletedAt])
+  @@map("events")
+}

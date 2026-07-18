@@ -1,0 +1,20 @@
+model EventStaff {
+  id        String    @id @default(uuid()) @db.Uuid
+  eventId   String    @db.Uuid
+  userId    String    @db.Uuid
+  role      StaffRole
+  addedById String    @db.Uuid
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  user User @relation("EventStaffUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  addedBy User @relation("EventStaffAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, userId])
+  @@index([userId, role])
+  @@index([eventId, role])
+  @@map("event_staff")
+}
