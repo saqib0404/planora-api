@@ -1,0 +1,67 @@
+import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
+
+import { AppError } from '../common/errors/app-error.js';
+import { env } from '../config/env.js';
+
+export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _next) => {
+  req.log.error(
+    {
+      err: error,
+      requestId: req.id,
+      method: req.method,
+      path: req.originalUrl,
+    },
+    'Request processing failed',
+  );
+
+  if (error instanceof ZodError) {
+    res.status(422).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'The submitted data is invalid',
+        details: error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+      requestId: req.id,
+    });
+
+    return;
+  }
+
+  if (error instanceof AppError) {
+    res.status(error.statusCode).json({
+      success: false,
+      error: {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      },
+      requestId: req.id,
+    });
+
+    return;
+  }
+
+  const message =
+    env.NODE_ENV === 'production'
+      ? 'An unexpected server error occurred'
+      : error instanceof Error
+        ? error.message
+        : 'Unknown server error';
+
+  res.status(500).json({
+    success: false,
+    error: {
+      code: 'INTERNAL_SERVER_ERROR',
+      message,
+      ...(env.NODE_ENV !== 'production' && error instanceof Error && error.stack
+        ? { stack: error.stack }
+        : {}),
+    },
+    requestId: req.id,
+  });
+};
