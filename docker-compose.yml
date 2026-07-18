@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: planora-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: planora
+      POSTGRES_PASSWORD: planora_dev_password
+      POSTGRES_DB: planora
+
+    ports:
+      - '5434:5432'
+
+    volumes:
+      - planora_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U planora -d planora']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  planora_postgres_data:
