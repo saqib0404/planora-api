@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 import { AppError } from '../common/errors/app-error.js';
 import { env } from '../config/env.js';
 import { Prisma } from '../generated/prisma/client.js';
+import multer from 'multer';
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _next) => {
   req.log.error(
@@ -68,6 +69,41 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
 
       return;
     }
+  }
+
+  if (
+    error instanceof
+    multer.MulterError
+  ) {
+    const isFileTooLarge =
+      error.code ===
+      'LIMIT_FILE_SIZE';
+
+    res
+      .status(
+        isFileTooLarge
+          ? 413
+          : 422,
+      )
+      .json({
+        success: false,
+
+        error: {
+          code:
+            isFileTooLarge
+              ? 'AVATAR_FILE_TOO_LARGE'
+              : 'INVALID_MULTIPART_UPLOAD',
+
+          message:
+            isFileTooLarge
+              ? 'The avatar exceeds the permitted file size'
+              : 'The avatar upload request is invalid',
+        },
+
+        requestId: req.id,
+      });
+
+    return;
   }
 
   if (error instanceof AppError) {

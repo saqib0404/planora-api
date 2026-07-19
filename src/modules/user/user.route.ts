@@ -1,0 +1,59 @@
+import {
+    Router,
+} from 'express';
+
+import {
+    authenticate,
+    requireVerifiedEmail,
+} from '../auth/auth.middleware.js';
+import {
+    parseAvatarUpload,
+} from './avatar-upload.middleware.js';
+import {
+    deleteCurrentAvatar,
+    getCurrentProfile,
+    getPublicProfile,
+    updateCurrentNotificationPreferences,
+    updateCurrentProfile,
+    uploadCurrentAvatar,
+} from './user.controller.js';
+
+export const userRouter =
+    Router();
+
+userRouter.get(
+    '/me/profile',
+    authenticate,
+    getCurrentProfile,
+);
+
+userRouter.patch(
+    '/me/profile',
+    authenticate,
+    updateCurrentProfile,
+);
+
+userRouter.patch(
+    '/me/notification-preferences',
+    authenticate,
+    updateCurrentNotificationPreferences,
+);
+
+userRouter.post(
+    '/me/avatar',
+    authenticate,
+    requireVerifiedEmail,
+    parseAvatarUpload,
+    uploadCurrentAvatar,
+);
+
+userRouter.delete(
+    '/me/avatar',
+    authenticate,
+    deleteCurrentAvatar,
+);
+
+userRouter.get(
+    '/:username',
+    getPublicProfile,
+);

@@ -163,6 +163,35 @@ const envSchema = z.object({
     .max(90)
     .default(7),
 
+  CLOUDINARY_CLOUD_NAME: z
+    .string()
+    .trim()
+    .min(1, 'CLOUDINARY_CLOUD_NAME is required'),
+
+  CLOUDINARY_API_KEY: z
+    .string()
+    .trim()
+    .min(1, 'CLOUDINARY_API_KEY is required'),
+
+  CLOUDINARY_API_SECRET: z
+    .string()
+    .trim()
+    .min(1, 'CLOUDINARY_API_SECRET is required'),
+
+  CLOUDINARY_AVATAR_FOLDER: z
+    .string()
+    .trim()
+    .min(1)
+    .max(150)
+    .default('planora/avatars'),
+
+  AVATAR_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(100_000)
+    .max(5_000_000)
+    .default(3_145_728),
+
 }).superRefine((value, context) => {
   if (
     value.EMAIL_PROVIDER === 'resend' &&

@@ -1,6 +1,9 @@
 import 'dotenv/config';
 
 import { PrismaPg } from '@prisma/adapter-pg';
+import {
+    hashPassword,
+} from '../src/modules/auth/password.service.js';
 
 import {
     EventFormat,
@@ -16,6 +19,15 @@ const databaseUrl = process.env.DATABASE_URL;
 
 if (!databaseUrl) {
     throw new Error('DATABASE_URL is required to seed the database');
+}
+
+const seedDemoPassword =
+    process.env.SEED_DEMO_PASSWORD;
+
+if (!seedDemoPassword) {
+    throw new Error(
+        'SEED_DEMO_PASSWORD is required to seed demo users',
+    );
 }
 
 const adapter = new PrismaPg({
@@ -45,15 +57,21 @@ function setUtcTime(
 }
 
 async function seedUsers() {
+    const passwordHash =
+        await hashPassword(
+            seedDemoPassword as any,
+        );
+
     const admin = await prisma.user.upsert({
         where: {
             email: 'admin@planora.dev',
         },
 
         update: {
+            passwordHash,
             role: UserRole.ADMIN,
             status: UserStatus.ACTIVE,
-
+            emailVerifiedAt: new Date(),
             profile: {
                 upsert: {
                     create: {
@@ -82,9 +100,10 @@ async function seedUsers() {
 
         create: {
             email: 'admin@planora.dev',
+            passwordHash,
             role: UserRole.ADMIN,
             status: UserStatus.ACTIVE,
-
+            emailVerifiedAt: new Date(),
             profile: {
                 create: {
                     username: 'planora-admin',
@@ -107,6 +126,7 @@ async function seedUsers() {
         },
 
         update: {
+            passwordHash,
             role: UserRole.USER,
             status: UserStatus.ACTIVE,
 
@@ -139,6 +159,7 @@ async function seedUsers() {
 
         create: {
             email: 'organizer@planora.dev',
+            passwordHash,
             role: UserRole.USER,
             status: UserStatus.ACTIVE,
 
@@ -164,6 +185,7 @@ async function seedUsers() {
         },
 
         update: {
+            passwordHash,
             role: UserRole.USER,
             status: UserStatus.ACTIVE,
 
@@ -195,6 +217,7 @@ async function seedUsers() {
 
         create: {
             email: 'attendee@planora.dev',
+            passwordHash,
             role: UserRole.USER,
             status: UserStatus.ACTIVE,
 
