@@ -1,230 +1,140 @@
-import type {
-    RequestHandler,
-} from 'express';
+import type { RequestHandler } from 'express';
 
+import { AppError } from '../../common/errors/app-error.js';
+import { createAuditRequestContext } from '../../common/http/request-context.js';
 import {
-    AppError,
-} from '../../common/errors/app-error.js';
-import {
-    createAuditRequestContext,
-} from '../../common/http/request-context.js';
-import {
-    getMyProfile,
-    getPublicOrganizerProfile,
-    removeMyAvatar,
-    replaceMyAvatar,
-    updateMyNotificationPreferences,
-    updateMyProfile,
+  getMyProfile,
+  getPublicOrganizerProfile,
+  removeMyAvatar,
+  replaceMyAvatar,
+  updateMyNotificationPreferences,
+  updateMyProfile,
 } from './user.service.js';
 import {
-    publicUsernameParamSchema,
-    updateNotificationPreferencesSchema,
-    updateProfileSchema,
+  publicUsernameParamSchema,
+  updateNotificationPreferencesSchema,
+  updateProfileSchema,
 } from './user.validation.js';
 
-function requireAuth(
-    request: Parameters<
-        RequestHandler
-    >[0],
-) {
-    if (!request.auth) {
-        throw new AppError(
-            401,
-            'Authentication is required',
-            'AUTHENTICATION_REQUIRED',
-        );
-    }
+function requireAuth(request: Parameters<RequestHandler>[0]) {
+  if (!request.auth) {
+    throw new AppError(401, 'Authentication is required', 'AUTHENTICATION_REQUIRED');
+  }
 
-    return request.auth;
+  return request.auth;
 }
 
-export const getCurrentProfile:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAuth(request);
+export const getCurrentProfile: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-        const user =
-            await getMyProfile(
-                auth.userId,
-            );
+  const user = await getMyProfile(auth.userId);
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const updateCurrentProfile:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAuth(request);
+export const updateCurrentProfile: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-        const input =
-            updateProfileSchema.parse(
-                request.body,
-            );
+  const input = updateProfileSchema.parse(request.body);
 
-        const user =
-            await updateMyProfile(
-                auth.userId,
-                input,
+  const user = await updateMyProfile(
+    auth.userId,
+    input,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
-            message:
-                'Profile updated successfully',
+  response.status(200).json({
+    success: true,
+    message: 'Profile updated successfully',
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const updateCurrentNotificationPreferences:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAuth(request);
+export const updateCurrentNotificationPreferences: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-        const input =
-            updateNotificationPreferencesSchema
-                .parse(request.body);
+  const input = updateNotificationPreferencesSchema.parse(request.body);
 
-        const preferences =
-            await updateMyNotificationPreferences(
-                auth.userId,
-                input,
+  const preferences = await updateMyNotificationPreferences(
+    auth.userId,
+    input,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            message:
-                'Notification preferences updated successfully',
+    message: 'Notification preferences updated successfully',
 
-            data: {
-                preferences,
-            },
-        });
-    };
+    data: {
+      preferences,
+    },
+  });
+};
 
-export const uploadCurrentAvatar:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAuth(request);
+export const uploadCurrentAvatar: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-        if (!request.file) {
-            throw new AppError(
-                422,
-                'Select an avatar image',
-                'AVATAR_FILE_REQUIRED',
-            );
-        }
+  if (!request.file) {
+    throw new AppError(422, 'Select an avatar image', 'AVATAR_FILE_REQUIRED');
+  }
 
-        const user =
-            await replaceMyAvatar(
-                auth.userId,
-                request.file,
+  const user = await replaceMyAvatar(
+    auth.userId,
+    request.file,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
-            message:
-                'Avatar updated successfully',
+  response.status(200).json({
+    success: true,
+    message: 'Avatar updated successfully',
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const deleteCurrentAvatar:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAuth(request);
+export const deleteCurrentAvatar: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-        const result =
-            await removeMyAvatar(
-                auth.userId,
+  const result = await removeMyAvatar(
+    auth.userId,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            message:
-                result.alreadyRemoved
-                    ? 'No avatar was configured'
-                    : 'Avatar removed successfully',
+    message: result.alreadyRemoved ? 'No avatar was configured' : 'Avatar removed successfully',
 
-            data: result,
-        });
-    };
+    data: result,
+  });
+};
 
-export const getPublicProfile:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const {
-            username,
-        } =
-            publicUsernameParamSchema
-                .parse(request.params);
+export const getPublicProfile: RequestHandler = async (request, response) => {
+  const { username } = publicUsernameParamSchema.parse(request.params);
 
-        const profile =
-            await getPublicOrganizerProfile(
-                username,
-            );
+  const profile = await getPublicOrganizerProfile(username);
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            data: {
-                profile,
-            },
-        });
-    };
+    data: {
+      profile,
+    },
+  });
+};

@@ -34,18 +34,14 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
     return;
   }
 
-  if (
-    error instanceof
-    Prisma.PrismaClientKnownRequestError
-  ) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') {
       res.status(409).json({
         success: false,
 
         error: {
           code: 'UNIQUE_CONSTRAINT_VIOLATION',
-          message:
-            'A record already exists with one or more of the submitted values',
+          message: 'A record already exists with one or more of the submitted values',
         },
 
         requestId: req.id,
@@ -60,8 +56,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
 
         error: {
           code: 'RECORD_NOT_FOUND',
-          message:
-            'The requested record could not be found',
+          message: 'The requested record could not be found',
         },
 
         requestId: req.id,
@@ -71,37 +66,45 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
     }
   }
 
-  if (
-    error instanceof
-    multer.MulterError
-  ) {
-    const isFileTooLarge =
-      error.code ===
-      'LIMIT_FILE_SIZE';
+  if (error instanceof multer.MulterError) {
+    const isAvatarUpload = error.field === 'avatar';
 
-    res
-      .status(
-        isFileTooLarge
-          ? 413
-          : 422,
-      )
-      .json({
-        success: false,
+    const isEventUpload = error.field === 'images';
 
-        error: {
-          code:
-            isFileTooLarge
-              ? 'AVATAR_FILE_TOO_LARGE'
-              : 'INVALID_MULTIPART_UPLOAD',
+    const isFileTooLarge = error.code === 'LIMIT_FILE_SIZE';
 
-          message:
-            isFileTooLarge
-              ? 'The avatar exceeds the permitted file size'
-              : 'The avatar upload request is invalid',
-        },
+    let code = 'INVALID_MULTIPART_UPLOAD';
 
-        requestId: req.id,
-      });
+    let message = 'The file upload request is invalid';
+
+    if (isFileTooLarge && isAvatarUpload) {
+      code = 'AVATAR_FILE_TOO_LARGE';
+
+      message = 'The avatar exceeds the permitted file size';
+    }
+
+    if (isFileTooLarge && isEventUpload) {
+      code = 'EVENT_IMAGE_TOO_LARGE';
+
+      message = 'An event image exceeds the permitted file size';
+    }
+
+    if (error.code === 'LIMIT_FILE_COUNT') {
+      code = 'TOO_MANY_EVENT_IMAGES';
+
+      message = 'Too many event images were submitted in one request';
+    }
+
+    res.status(isFileTooLarge ? 413 : 422).json({
+      success: false,
+
+      error: {
+        code,
+        message,
+      },
+
+      requestId: req.id,
+    });
 
     return;
   }

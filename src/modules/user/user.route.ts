@@ -1,59 +1,39 @@
-import {
-    Router,
-} from 'express';
+import { Router } from 'express';
 
+import { authenticate, requireVerifiedEmail } from '../auth/auth.middleware.js';
+import { parseAvatarUpload } from './avatar-upload.middleware.js';
 import {
-    authenticate,
-    requireVerifiedEmail,
-} from '../auth/auth.middleware.js';
-import {
-    parseAvatarUpload,
-} from './avatar-upload.middleware.js';
-import {
-    deleteCurrentAvatar,
-    getCurrentProfile,
-    getPublicProfile,
-    updateCurrentNotificationPreferences,
-    updateCurrentProfile,
-    uploadCurrentAvatar,
+  deleteCurrentAvatar,
+  getCurrentProfile,
+  getPublicProfile,
+  updateCurrentNotificationPreferences,
+  updateCurrentProfile,
+  uploadCurrentAvatar,
 } from './user.controller.js';
+import { getMyBookmarks } from '../event/bookmark/event-bookmark.controller.js';
 
-export const userRouter =
-    Router();
+export const userRouter = Router();
 
-userRouter.get(
-    '/me/profile',
-    authenticate,
-    getCurrentProfile,
-);
+userRouter.get('/me/profile', authenticate, getCurrentProfile);
+
+userRouter.patch('/me/profile', authenticate, updateCurrentProfile);
 
 userRouter.patch(
-    '/me/profile',
-    authenticate,
-    updateCurrentProfile,
-);
-
-userRouter.patch(
-    '/me/notification-preferences',
-    authenticate,
-    updateCurrentNotificationPreferences,
+  '/me/notification-preferences',
+  authenticate,
+  updateCurrentNotificationPreferences,
 );
 
 userRouter.post(
-    '/me/avatar',
-    authenticate,
-    requireVerifiedEmail,
-    parseAvatarUpload,
-    uploadCurrentAvatar,
+  '/me/avatar',
+  authenticate,
+  requireVerifiedEmail,
+  parseAvatarUpload,
+  uploadCurrentAvatar,
 );
 
-userRouter.delete(
-    '/me/avatar',
-    authenticate,
-    deleteCurrentAvatar,
-);
+userRouter.delete('/me/avatar', authenticate, deleteCurrentAvatar);
 
-userRouter.get(
-    '/:username',
-    getPublicProfile,
-);
+userRouter.get('/me/bookmarks', authenticate, getMyBookmarks);
+
+userRouter.get('/:username', getPublicProfile);

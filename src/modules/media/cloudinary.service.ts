@@ -1,140 +1,160 @@
-import {
-    randomUUID,
-} from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
-import {
-    v2 as cloudinary,
-    type UploadApiResponse,
-} from 'cloudinary';
+import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
 
-import {
-    env,
-} from '../../config/env.js';
-import {
-    logger,
-} from '../../lib/logger.js';
+import { env } from '../../config/env.js';
+import { logger } from '../../lib/logger.js';
+
+export interface UploadedEventImage {
+  publicId: string;
+  secureUrl: string;
+  width: number;
+  height: number;
+  format: string;
+  bytes: number;
+}
+
+export async function uploadEventImage(
+  buffer: Buffer,
+  eventId: string,
+): Promise<UploadedEventImage> {
+  const result = await new Promise<UploadApiResponse>((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: 'image',
+
+        folder: `${env.CLOUDINARY_EVENT_FOLDER}/${eventId}`,
+
+        public_id: randomUUID(),
+
+        overwrite: false,
+
+        transformation: [
+          {
+            width: 1800,
+            height: 1200,
+            crop: 'limit',
+            quality: 'auto:good',
+          },
+        ],
+      },
+
+      (error, uploadResult) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        if (!uploadResult) {
+          reject(new Error('Cloudinary returned no event-image result'));
+
+          return;
+        }
+
+        resolve(uploadResult);
+      },
+    );
+
+    uploadStream.end(buffer);
+  });
+
+  return {
+    publicId: result.public_id,
+    secureUrl: result.secure_url,
+    width: result.width,
+    height: result.height,
+    format: result.format,
+    bytes: result.bytes,
+  };
+}
 
 cloudinary.config({
-    cloud_name:
-        env.CLOUDINARY_CLOUD_NAME,
+  cloud_name: env.CLOUDINARY_CLOUD_NAME,
 
-    api_key:
-        env.CLOUDINARY_API_KEY,
+  api_key: env.CLOUDINARY_API_KEY,
 
-    api_secret:
-        env.CLOUDINARY_API_SECRET,
+  api_secret: env.CLOUDINARY_API_SECRET,
 
-    secure: true,
+  secure: true,
 });
 
 export interface UploadedAvatar {
-    publicId: string;
-    secureUrl: string;
-    width: number;
-    height: number;
-    format: string;
-    bytes: number;
+  publicId: string;
+  secureUrl: string;
+  width: number;
+  height: number;
+  format: string;
+  bytes: number;
 }
 
-export async function uploadAvatarImage(
-    buffer: Buffer,
-    userId: string,
-): Promise<UploadedAvatar> {
-    const result =
-        await new Promise<UploadApiResponse>(
-            (
-                resolve,
-                reject,
-            ) => {
-                const uploadStream =
-                    cloudinary.uploader
-                        .upload_stream(
-                            {
-                                resource_type:
-                                    'image',
+export async function uploadAvatarImage(buffer: Buffer, userId: string): Promise<UploadedAvatar> {
+  const result = await new Promise<UploadApiResponse>((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: 'image',
 
-                                folder:
-                                    env
-                                        .CLOUDINARY_AVATAR_FOLDER,
+        folder: env.CLOUDINARY_AVATAR_FOLDER,
 
-                                public_id:
-                                    `${userId}-${randomUUID()}`,
+        public_id: `${userId}-${randomUUID()}`,
 
-                                overwrite: false,
+        overwrite: false,
 
-                                transformation: [
-                                    {
-                                        width: 512,
-                                        height: 512,
-                                        crop: 'fill',
-                                        gravity: 'auto',
-                                    },
-                                ],
-                            },
+        transformation: [
+          {
+            width: 512,
+            height: 512,
+            crop: 'fill',
+            gravity: 'auto',
+          },
+        ],
+      },
 
-                            (
-                                error,
-                                uploadResult,
-                            ) => {
-                                if (error) {
-                                    reject(error);
-                                    return;
-                                }
+      (error, uploadResult) => {
+        if (error) {
+          reject(error);
+          return;
+        }
 
-                                if (!uploadResult) {
-                                    reject(
-                                        new Error(
-                                            'Cloudinary returned no upload result',
-                                        ),
-                                    );
+        if (!uploadResult) {
+          reject(new Error('Cloudinary returned no upload result'));
 
-                                    return;
-                                }
+          return;
+        }
 
-                                resolve(uploadResult);
-                            },
-                        );
-
-                uploadStream.end(buffer);
-            },
-        );
-
-    return {
-        publicId: result.public_id,
-        secureUrl: result.secure_url,
-        width: result.width,
-        height: result.height,
-        format: result.format,
-        bytes: result.bytes,
-    };
-}
-
-export async function deleteCloudinaryImage(
-    publicId: string,
-): Promise<void> {
-    await cloudinary.uploader.destroy(
-        publicId,
-        {
-            resource_type: 'image',
-            invalidate: true,
-        },
+        resolve(uploadResult);
+      },
     );
+
+    uploadStream.end(buffer);
+  });
+
+  return {
+    publicId: result.public_id,
+    secureUrl: result.secure_url,
+    width: result.width,
+    height: result.height,
+    format: result.format,
+    bytes: result.bytes,
+  };
 }
 
-export async function safelyDeleteCloudinaryImage(
-    publicId: string,
-): Promise<void> {
-    try {
-        await deleteCloudinaryImage(
-            publicId,
-        );
-    } catch (error) {
-        logger.error(
-            {
-                err: error,
-                publicId,
-            },
-            'Cloudinary image deletion failed',
-        );
-    }
+export async function deleteCloudinaryImage(publicId: string): Promise<void> {
+  await cloudinary.uploader.destroy(publicId, {
+    resource_type: 'image',
+    invalidate: true,
+  });
+}
+
+export async function safelyDeleteCloudinaryImage(publicId: string): Promise<void> {
+  try {
+    await deleteCloudinaryImage(publicId);
+  } catch (error) {
+    logger.error(
+      {
+        err: error,
+        publicId,
+      },
+      'Cloudinary image deletion failed',
+    );
+  }
 }

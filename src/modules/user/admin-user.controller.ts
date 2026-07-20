@@ -1,220 +1,125 @@
-import type {
-    RequestHandler,
-} from 'express';
+import type { RequestHandler } from 'express';
 
+import { AppError } from '../../common/errors/app-error.js';
+import { createAuditRequestContext } from '../../common/http/request-context.js';
 import {
-    AppError,
-} from '../../common/errors/app-error.js';
-import {
-    createAuditRequestContext,
-} from '../../common/http/request-context.js';
-import {
-    deleteAdministrativeUser,
-    getAdministrativeUserDetail,
-    listAdministrativeUsers,
-    updateAdministrativeUserRole,
-    updateAdministrativeUserStatus,
+  deleteAdministrativeUser,
+  getAdministrativeUserDetail,
+  listAdministrativeUsers,
+  updateAdministrativeUserRole,
+  updateAdministrativeUserStatus,
 } from './admin-user.service.js';
 import {
-    adminUserListQuerySchema,
-    updateUserRoleSchema,
-    updateUserStatusSchema,
-    userIdParamSchema,
+  adminUserListQuerySchema,
+  updateUserRoleSchema,
+  updateUserStatusSchema,
+  userIdParamSchema,
 } from './user.validation.js';
 
-function requireAdministratorContext(
-    request: Parameters<
-        RequestHandler
-    >[0],
-) {
-    if (!request.auth) {
-        throw new AppError(
-            401,
-            'Authentication is required',
-            'AUTHENTICATION_REQUIRED',
-        );
-    }
+function requireAdministratorContext(request: Parameters<RequestHandler>[0]) {
+  if (!request.auth) {
+    throw new AppError(401, 'Authentication is required', 'AUTHENTICATION_REQUIRED');
+  }
 
-    return request.auth;
+  return request.auth;
 }
 
-export const listUsers:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const query =
-            adminUserListQuerySchema
-                .parse(request.query);
+export const listUsers: RequestHandler = async (request, response) => {
+  const query = adminUserListQuerySchema.parse(request.query);
 
-        const result =
-            await listAdministrativeUsers(
-                query,
-            );
+  const result = await listAdministrativeUsers(query);
 
-        response.status(200).json({
-            success: true,
-            data: result,
-        });
-    };
+  response.status(200).json({
+    success: true,
+    data: result,
+  });
+};
 
-export const getUserDetail:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const {
-            userId,
-        } =
-            userIdParamSchema.parse(
-                request.params,
-            );
+export const getUserDetail: RequestHandler = async (request, response) => {
+  const { userId } = userIdParamSchema.parse(request.params);
 
-        const user =
-            await getAdministrativeUserDetail(
-                userId,
-            );
+  const user = await getAdministrativeUserDetail(userId);
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const updateUserStatus:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAdministratorContext(
-                request,
-            );
+export const updateUserStatus: RequestHandler = async (request, response) => {
+  const auth = requireAdministratorContext(request);
 
-        const {
-            userId,
-        } =
-            userIdParamSchema.parse(
-                request.params,
-            );
+  const { userId } = userIdParamSchema.parse(request.params);
 
-        const input =
-            updateUserStatusSchema
-                .parse(request.body);
+  const input = updateUserStatusSchema.parse(request.body);
 
-        const user =
-            await updateAdministrativeUserStatus(
-                auth.userId,
-                userId,
-                input,
+  const user = await updateAdministrativeUserStatus(
+    auth.userId,
+    userId,
+    input,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            message:
-                'User status updated successfully',
+    message: 'User status updated successfully',
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const updateUserRole:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAdministratorContext(
-                request,
-            );
+export const updateUserRole: RequestHandler = async (request, response) => {
+  const auth = requireAdministratorContext(request);
 
-        const {
-            userId,
-        } =
-            userIdParamSchema.parse(
-                request.params,
-            );
+  const { userId } = userIdParamSchema.parse(request.params);
 
-        const input =
-            updateUserRoleSchema
-                .parse(request.body);
+  const input = updateUserRoleSchema.parse(request.body);
 
-        const user =
-            await updateAdministrativeUserRole(
-                auth.userId,
-                userId,
-                input,
+  const user = await updateAdministrativeUserRole(
+    auth.userId,
+    userId,
+    input,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            message:
-                'User role updated successfully',
+    message: 'User role updated successfully',
 
-            data: {
-                user,
-            },
-        });
-    };
+    data: {
+      user,
+    },
+  });
+};
 
-export const deleteUser:
-    RequestHandler =
-    async (
-        request,
-        response,
-    ) => {
-        const auth =
-            requireAdministratorContext(
-                request,
-            );
+export const deleteUser: RequestHandler = async (request, response) => {
+  const auth = requireAdministratorContext(request);
 
-        const {
-            userId,
-        } =
-            userIdParamSchema.parse(
-                request.params,
-            );
+  const { userId } = userIdParamSchema.parse(request.params);
 
-        const result =
-            await deleteAdministrativeUser(
-                auth.userId,
-                userId,
+  const result = await deleteAdministrativeUser(
+    auth.userId,
+    userId,
 
-                createAuditRequestContext(
-                    request,
-                    auth.userId,
-                ),
-            );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-        response.status(200).json({
-            success: true,
+  response.status(200).json({
+    success: true,
 
-            message:
-                result.alreadyDeleted
-                    ? 'The user was already deleted'
-                    : 'The user was deleted successfully',
+    message: result.alreadyDeleted
+      ? 'The user was already deleted'
+      : 'The user was deleted successfully',
 
-            data: result,
-        });
-    };
+    data: result,
+  });
+};

@@ -1,101 +1,90 @@
-import {
-    Prisma,
-} from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 
 export const authUserSelect = {
-    id: true,
-    email: true,
-    role: true,
-    status: true,
-    emailVerifiedAt: true,
-    createdAt: true,
+  id: true,
+  email: true,
+  role: true,
+  status: true,
+  emailVerifiedAt: true,
+  createdAt: true,
 
-    profile: {
-        select: {
-            username: true,
-            displayName: true,
-            avatarUrl: true,
-            city: true,
-            countryCode: true,
-        },
+  profile: {
+    select: {
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      city: true,
+      countryCode: true,
     },
+  },
 } satisfies Prisma.UserSelect;
 
 export const credentialUserSelect = {
-    ...authUserSelect,
-    passwordHash: true,
-    deletedAt: true,
+  ...authUserSelect,
+  passwordHash: true,
+  deletedAt: true,
 } satisfies Prisma.UserSelect;
 
-export type AuthUserRecord =
-    Prisma.UserGetPayload<{
-        select: typeof authUserSelect;
-    }>;
+export type AuthUserRecord = Prisma.UserGetPayload<{
+  select: typeof authUserSelect;
+}>;
 
-export type CredentialUserRecord =
-    Prisma.UserGetPayload<{
-        select: typeof credentialUserSelect;
-    }>;
+export type CredentialUserRecord = Prisma.UserGetPayload<{
+  select: typeof credentialUserSelect;
+}>;
 
-export function findCredentialUserByEmail(
-    email: string,
-): Promise<CredentialUserRecord | null> {
-    return prisma.user.findUnique({
-        where: {
-            email,
-        },
+export function findCredentialUserByEmail(email: string): Promise<CredentialUserRecord | null> {
+  return prisma.user.findUnique({
+    where: {
+      email,
+    },
 
-        select: credentialUserSelect,
-    });
+    select: credentialUserSelect,
+  });
 }
 
-export function findAuthUserById(
-    userId: string,
-): Promise<AuthUserRecord | null> {
-    return prisma.user.findUnique({
-        where: {
-            id: userId,
-        },
+export function findAuthUserById(userId: string): Promise<AuthUserRecord | null> {
+  return prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
 
-        select: authUserSelect,
-    });
+    select: authUserSelect,
+  });
 }
 
 export async function checkIdentityAvailability(
-    email: string,
-    username: string,
+  email: string,
+  username: string,
 ): Promise<{
-    emailTaken: boolean;
-    usernameTaken: boolean;
+  emailTaken: boolean;
+  usernameTaken: boolean;
 }> {
-    const [
-        existingEmail,
-        existingUsername,
-    ] = await Promise.all([
-        prisma.user.findUnique({
-            where: {
-                email,
-            },
+  const [existingEmail, existingUsername] = await Promise.all([
+    prisma.user.findUnique({
+      where: {
+        email,
+      },
 
-            select: {
-                id: true,
-            },
-        }),
+      select: {
+        id: true,
+      },
+    }),
 
-        prisma.userProfile.findUnique({
-            where: {
-                username,
-            },
+    prisma.userProfile.findUnique({
+      where: {
+        username,
+      },
 
-            select: {
-                id: true,
-            },
-        }),
-    ]);
+      select: {
+        id: true,
+      },
+    }),
+  ]);
 
-    return {
-        emailTaken: existingEmail !== null,
-        usernameTaken: existingUsername !== null,
-    };
+  return {
+    emailTaken: existingEmail !== null,
+    usernameTaken: existingUsername !== null,
+  };
 }

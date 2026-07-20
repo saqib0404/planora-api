@@ -1,79 +1,39 @@
-import {
-    Router,
-} from 'express';
+import { Router } from 'express';
 
+import { authenticate, requireVerifiedEmail } from '../auth/auth.middleware.js';
 import {
-    authenticate,
-    requireVerifiedEmail,
-} from '../auth/auth.middleware.js';
-import {
-    cancelEvent,
-    createNewEvent,
-    deleteDraftEvent,
-    exploreEvents,
-    getMyEvent,
-    getMyEvents,
-    getPublicEvent,
-    publishEvent,
-    updateEvent,
+  cancelEvent,
+  createNewEvent,
+  deleteDraftEvent,
+  exploreEvents,
+  getMyEvent,
+  getMyEvents,
+  getPublicEvent,
+  publishEvent,
+  updateEvent,
 } from './event.controller.js';
+import { eventOperationsRouter } from './event-operations.route.js';
 
-export const eventRouter =
-    Router();
+export const eventRouter = Router();
 
-eventRouter.get(
-    '/',
-    exploreEvents,
-);
+eventRouter.get('/', exploreEvents);
 
-eventRouter.get(
-    '/mine',
-    authenticate,
-    getMyEvents,
-);
+eventRouter.get('/mine', authenticate, getMyEvents);
 
-eventRouter.get(
-    '/mine/:eventId',
-    authenticate,
-    getMyEvent,
-);
+eventRouter.get('/mine/:eventId', authenticate, getMyEvent);
 
-eventRouter.post(
-    '/',
-    authenticate,
-    requireVerifiedEmail,
-    createNewEvent,
-);
+eventRouter.post('/', authenticate, requireVerifiedEmail, createNewEvent);
 
-eventRouter.patch(
-    '/:eventId',
-    authenticate,
-    requireVerifiedEmail,
-    updateEvent,
-);
+eventRouter.patch('/:eventId', authenticate, requireVerifiedEmail, updateEvent);
 
-eventRouter.post(
-    '/:eventId/publish',
-    authenticate,
-    requireVerifiedEmail,
-    publishEvent,
-);
+eventRouter.post('/:eventId/publish', authenticate, requireVerifiedEmail, publishEvent);
 
-eventRouter.post(
-    '/:eventId/cancel',
-    authenticate,
-    requireVerifiedEmail,
-    cancelEvent,
-);
+eventRouter.post('/:eventId/cancel', authenticate, requireVerifiedEmail, cancelEvent);
 
-eventRouter.delete(
-    '/:eventId',
-    authenticate,
-    requireVerifiedEmail,
-    deleteDraftEvent,
-);
+eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftEvent);
 
-eventRouter.get(
-    '/:slug',
-    getPublicEvent,
-);
+eventRouter.use(eventOperationsRouter);
+
+eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftEvent);
+
+eventRouter.get('/:slug', getPublicEvent);

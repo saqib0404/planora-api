@@ -1,53 +1,30 @@
-import {
-    Router,
-} from 'express';
+import { Router } from 'express';
 
 import {
-    authenticate,
-    requireAdministrator,
-    requireVerifiedEmail,
+  authenticate,
+  requireAdministrator,
+  requireVerifiedEmail,
 } from '../auth/auth.middleware.js';
 import {
-    createAdminCategory,
-    deleteAdminCategory,
-    getAdminCategories,
-    getPublicCategories,
-    updateAdminCategory,
+  createAdminCategory,
+  deleteAdminCategory,
+  getAdminCategories,
+  getPublicCategories,
+  updateAdminCategory,
 } from './category.controller.js';
 
-export const categoryRouter =
-    Router();
+export const categoryRouter = Router();
 
-export const adminCategoryRouter =
-    Router();
+export const adminCategoryRouter = Router();
 
-categoryRouter.get(
-    '/',
-    getPublicCategories,
-);
+categoryRouter.get('/', getPublicCategories);
 
-adminCategoryRouter.use(
-    authenticate,
-    requireVerifiedEmail,
-    requireAdministrator,
-);
+adminCategoryRouter.use(authenticate, requireVerifiedEmail, requireAdministrator);
 
-adminCategoryRouter.get(
-    '/',
-    getAdminCategories,
-);
+adminCategoryRouter.get('/', getAdminCategories);
 
-adminCategoryRouter.post(
-    '/',
-    createAdminCategory,
-);
+adminCategoryRouter.post('/', createAdminCategory);
 
-adminCategoryRouter.patch(
-    '/:categoryId',
-    updateAdminCategory,
-);
+adminCategoryRouter.patch('/:categoryId', updateAdminCategory);
 
-adminCategoryRouter.delete(
-    '/:categoryId',
-    deleteAdminCategory,
-);
+adminCategoryRouter.delete('/:categoryId', deleteAdminCategory);

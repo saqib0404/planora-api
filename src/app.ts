@@ -23,88 +23,82 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 app.use(
-    pinoHttp({
-        logger,
+  pinoHttp({
+    logger,
 
-        genReqId(request, response) {
-            const incomingRequestId = request.headers['x-request-id'];
+    genReqId(request, response) {
+      const incomingRequestId = request.headers['x-request-id'];
 
-            if (typeof incomingRequestId === 'string') {
-                response.setHeader('x-request-id', incomingRequestId);
-                return incomingRequestId;
-            }
+      if (typeof incomingRequestId === 'string') {
+        response.setHeader('x-request-id', incomingRequestId);
+        return incomingRequestId;
+      }
 
-            const requestId = randomUUID();
-            response.setHeader('x-request-id', requestId);
+      const requestId = randomUUID();
+      response.setHeader('x-request-id', requestId);
 
-            return requestId;
-        },
-    }),
+      return requestId;
+    },
+  }),
 );
 
 app.use(
-    helmet({
-        crossOriginResourcePolicy: {
-            policy: 'cross-origin',
-        },
-    }),
+  helmet({
+    crossOriginResourcePolicy: {
+      policy: 'cross-origin',
+    },
+  }),
 );
 
 app.use(
-    cors({
-        credentials: true,
+  cors({
+    credentials: true,
 
-        origin(origin, callback) {
-            if (!origin || allowedOrigins.has(origin)) {
-                callback(null, true);
-                return;
-            }
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
 
-            callback(
-                new AppError(
-                    403,
-                    'This origin is not permitted to access the API',
-                    'CORS_ORIGIN_DENIED',
-                ),
-            );
-        },
+      callback(
+        new AppError(403, 'This origin is not permitted to access the API', 'CORS_ORIGIN_DENIED'),
+      );
+    },
 
-        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-        allowedHeaders: [
-            'Content-Type',
-            'Authorization',
-            'X-Request-Id',
-            'X-CSRF-Token',
-            'Idempotency-Key',
-        ],
-        exposedHeaders: [
-            'X-Request-Id',
-        ],
-    }),
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Request-Id',
+      'X-CSRF-Token',
+      'Idempotency-Key',
+    ],
+    exposedHeaders: ['X-Request-Id'],
+  }),
 );
 
 app.use(compression());
 
 app.use(
-    '/api',
-    rateLimit({
-        windowMs: 15 * 60 * 1000,
-        limit: 300,
-        standardHeaders: true,
-        legacyHeaders: false,
+  '/api',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
 
-        handler(req, res) {
-            res.status(429).json({
-                success: false,
-                error: {
-                    code: 'RATE_LIMIT_EXCEEDED',
-                    message: 'Too many requests. Please try again later.',
-                },
-                requestId: req.id,
-            });
+    handler(req, res) {
+      res.status(429).json({
+        success: false,
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'Too many requests. Please try again later.',
         },
-    }),
+        requestId: req.id,
+      });
+    },
+  }),
 );
 
 app.use(express.json({ limit: '1mb' }));

@@ -8,23 +8,11 @@ export const CSRF_TOKEN_BYTES = 32;
 
 export const ONE_TIME_TOKEN_BYTES = 32;
 
-export const EMAIL_VERIFICATION_TOKEN_TTL_MS =
-  env.EMAIL_VERIFICATION_TTL_HOURS *
-  60 *
-  60 *
-  1000;
+export const EMAIL_VERIFICATION_TOKEN_TTL_MS = env.EMAIL_VERIFICATION_TTL_HOURS * 60 * 60 * 1000;
 
-export const PASSWORD_RESET_TOKEN_TTL_MS =
-  env.PASSWORD_RESET_TTL_MINUTES *
-  60 *
-  1000;
+export const PASSWORD_RESET_TOKEN_TTL_MS = env.PASSWORD_RESET_TTL_MINUTES * 60 * 1000;
 
-export const REFRESH_TOKEN_TTL_MS =
-    env.REFRESH_TOKEN_TTL_DAYS *
-    24 *
-    60 *
-    60 *
-    1000;
+export const REFRESH_TOKEN_TTL_MS = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
 export const AUTH_COOKIE_PATH = '/api/v1/auth';
 

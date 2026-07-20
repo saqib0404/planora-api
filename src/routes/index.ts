@@ -1,61 +1,24 @@
-import {
-  Router,
-} from 'express';
+import { Router } from 'express';
 
-import {
-  authRouter,
-} from '../modules/auth/auth.route.js';
-import {
-  adminCategoryRouter,
-  categoryRouter,
-} from '../modules/category/category.route.js';
-import {
-  eventRouter,
-} from '../modules/event/event.route.js';
-import {
-  healthRouter,
-} from '../modules/health/health.route.js';
-import {
-  adminUserRouter,
-} from '../modules/user/admin-user.route.js';
-import {
-  userRouter,
-} from '../modules/user/user.route.js';
+import { authRouter } from '../modules/auth/auth.route.js';
+import { adminCategoryRouter, categoryRouter } from '../modules/category/category.route.js';
+import { eventRouter } from '../modules/event/event.route.js';
+import { healthRouter } from '../modules/health/health.route.js';
+import { adminUserRouter } from '../modules/user/admin-user.route.js';
+import { userRouter } from '../modules/user/user.route.js';
 
-export const apiRouter =
-  Router();
+export const apiRouter = Router();
 
-apiRouter.use(
-  '/health',
-  healthRouter,
-);
+apiRouter.use('/health', healthRouter);
 
-apiRouter.use(
-  '/auth',
-  authRouter,
-);
+apiRouter.use('/auth', authRouter);
 
-apiRouter.use(
-  '/users',
-  userRouter,
-);
+apiRouter.use('/users', userRouter);
 
-apiRouter.use(
-  '/categories',
-  categoryRouter,
-);
+apiRouter.use('/categories', categoryRouter);
 
-apiRouter.use(
-  '/events',
-  eventRouter,
-);
+apiRouter.use('/events', eventRouter);
 
-apiRouter.use(
-  '/admin/users',
-  adminUserRouter,
-);
+apiRouter.use('/admin/users', adminUserRouter);
 
-apiRouter.use(
-  '/admin/categories',
-  adminCategoryRouter,
-);
+apiRouter.use('/admin/categories', adminCategoryRouter);

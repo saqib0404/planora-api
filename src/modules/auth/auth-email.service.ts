@@ -1,40 +1,32 @@
 import { env } from '../../config/env.js';
-import {
-    sendTransactionalEmail,
-} from '../email/email.service.js';
+import { sendTransactionalEmail } from '../email/email.service.js';
 
 function escapeHtml(value: string): string {
-    return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#039;');
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
 }
 
-function createActionUrl(
-    pathname: string,
-    token: string,
-): string {
-    const url = new URL(
-        pathname,
-        env.CLIENT_APP_URL,
-    );
+function createActionUrl(pathname: string, token: string): string {
+  const url = new URL(pathname, env.CLIENT_APP_URL);
 
-    url.searchParams.set('token', token);
+  url.searchParams.set('token', token);
 
-    return url.toString();
+  return url.toString();
 }
 
 function createActionEmailHtml(input: {
-    preview: string;
-    greeting: string;
-    message: string;
-    actionLabel: string;
-    actionUrl: string;
-    expirationMessage: string;
+  preview: string;
+  greeting: string;
+  message: string;
+  actionLabel: string;
+  actionUrl: string;
+  expirationMessage: string;
 }): string {
-    return `
+  return `
 <!doctype html>
 <html lang="en">
   <head>
@@ -83,135 +75,112 @@ function createActionEmailHtml(input: {
 `.trim();
 }
 
-export async function sendEmailVerificationMessage(
-    input: {
-        email: string;
-        displayName: string;
-        token: string;
-    },
-): Promise<void> {
-    const actionUrl = createActionUrl(
-        '/verify-email',
-        input.token,
-    );
+export async function sendEmailVerificationMessage(input: {
+  email: string;
+  displayName: string;
+  token: string;
+}): Promise<void> {
+  const actionUrl = createActionUrl('/verify-email', input.token);
 
-    const expirationMessage =
-        `This verification link expires in ` +
-        `${env.EMAIL_VERIFICATION_TTL_HOURS} hours.`;
+  const expirationMessage =
+    `This verification link expires in ` + `${env.EMAIL_VERIFICATION_TTL_HOURS} hours.`;
 
-    await sendTransactionalEmail({
-        to: input.email,
+  await sendTransactionalEmail({
+    to: input.email,
 
-        subject:
-            'Verify your Planora email address',
+    subject: 'Verify your Planora email address',
 
-        text: [
-            `Hello ${input.displayName},`,
-            '',
-            'Verify your email address to complete your Planora account setup.',
-            '',
-            actionUrl,
-            '',
-            expirationMessage,
-            '',
-            'If you did not create this account, you can ignore this email.',
-        ].join('\n'),
+    text: [
+      `Hello ${input.displayName},`,
+      '',
+      'Verify your email address to complete your Planora account setup.',
+      '',
+      actionUrl,
+      '',
+      expirationMessage,
+      '',
+      'If you did not create this account, you can ignore this email.',
+    ].join('\n'),
 
-        html: createActionEmailHtml({
-            preview:
-                'Verify your Planora email address',
+    html: createActionEmailHtml({
+      preview: 'Verify your Planora email address',
 
-            greeting:
-                `Hello ${input.displayName},`,
+      greeting: `Hello ${input.displayName},`,
 
-            message:
-                'Verify your email address to complete your Planora account setup.',
+      message: 'Verify your email address to complete your Planora account setup.',
 
-            actionLabel: 'Verify email address',
+      actionLabel: 'Verify email address',
 
-            actionUrl,
+      actionUrl,
 
-            expirationMessage,
-        }),
-    });
+      expirationMessage,
+    }),
+  });
 }
 
-export async function sendPasswordResetMessage(
-    input: {
-        email: string;
-        displayName: string;
-        token: string;
-    },
-): Promise<void> {
-    const actionUrl = createActionUrl(
-        '/reset-password',
-        input.token,
-    );
+export async function sendPasswordResetMessage(input: {
+  email: string;
+  displayName: string;
+  token: string;
+}): Promise<void> {
+  const actionUrl = createActionUrl('/reset-password', input.token);
 
-    const expirationMessage =
-        `This password-reset link expires in ` +
-        `${env.PASSWORD_RESET_TTL_MINUTES} minutes.`;
+  const expirationMessage =
+    `This password-reset link expires in ` + `${env.PASSWORD_RESET_TTL_MINUTES} minutes.`;
 
-    await sendTransactionalEmail({
-        to: input.email,
+  await sendTransactionalEmail({
+    to: input.email,
 
-        subject:
-            'Reset your Planora password',
+    subject: 'Reset your Planora password',
 
-        text: [
-            `Hello ${input.displayName},`,
-            '',
-            'A password reset was requested for your Planora account.',
-            '',
-            actionUrl,
-            '',
-            expirationMessage,
-            '',
-            'If you did not request this reset, you can ignore this email.',
-        ].join('\n'),
+    text: [
+      `Hello ${input.displayName},`,
+      '',
+      'A password reset was requested for your Planora account.',
+      '',
+      actionUrl,
+      '',
+      expirationMessage,
+      '',
+      'If you did not request this reset, you can ignore this email.',
+    ].join('\n'),
 
-        html: createActionEmailHtml({
-            preview:
-                'Reset your Planora password',
+    html: createActionEmailHtml({
+      preview: 'Reset your Planora password',
 
-            greeting:
-                `Hello ${input.displayName},`,
+      greeting: `Hello ${input.displayName},`,
 
-            message:
-                'A password reset was requested for your Planora account.',
+      message: 'A password reset was requested for your Planora account.',
 
-            actionLabel: 'Reset password',
+      actionLabel: 'Reset password',
 
-            actionUrl,
+      actionUrl,
 
-            expirationMessage,
-        }),
-    });
+      expirationMessage,
+    }),
+  });
 }
 
-export async function sendPasswordChangedMessage(
-    input: {
-        email: string;
-        displayName: string;
-    },
-): Promise<void> {
-    await sendTransactionalEmail({
-        to: input.email,
+export async function sendPasswordChangedMessage(input: {
+  email: string;
+  displayName: string;
+}): Promise<void> {
+  await sendTransactionalEmail({
+    to: input.email,
 
-        subject:
-            'Your Planora password was changed',
+    subject: 'Your Planora password was changed',
 
-        text: [
-            `Hello ${input.displayName},`,
-            '',
-            'The password for your Planora account was changed.',
-            '',
-            'All existing Planora sessions have been signed out.',
-            '',
-            'If you did not perform this action, contact Planora support immediately.',
-        ].join('\n'),
+    text: [
+      `Hello ${input.displayName},`,
+      '',
+      'The password for your Planora account was changed.',
+      '',
+      'All existing Planora sessions have been signed out.',
+      '',
+      'If you did not perform this action, contact Planora support immediately.',
+    ].join('\n'),
 
-        html: `
+    html: `
 <!doctype html>
 <html lang="en">
   <body style="margin:0;background:#f4f5f7;font-family:Arial,sans-serif;color:#171717;">
@@ -241,5 +210,5 @@ export async function sendPasswordChangedMessage(
   </body>
 </html>
 `.trim(),
-    });
+  });
 }
