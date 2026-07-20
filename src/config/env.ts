@@ -101,6 +101,24 @@ const envSchema = z
     EVENT_INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
 
     INVITATION_CLEANUP_BATCH_SIZE: z.coerce.number().int().min(10).max(1000).default(200),
+
+    SSLCOMMERZ_BASE_URL: z
+      .string()
+      .url()
+      .refine((value) => value.startsWith('https://'), {
+        message: 'SSLCOMMERZ_BASE_URL must use HTTPS',
+      })
+      .default('https://sandbox.sslcommerz.com'),
+
+    SSLCOMMERZ_STORE_ID: z.string().trim().min(1).max(100),
+
+    SSLCOMMERZ_STORE_PASSWORD: z.string().trim().min(1).max(200),
+
+    SSLCOMMERZ_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(3000).max(60000).default(15000),
+
+    API_PUBLIC_URL: z.string().url(),
+
+    PAYMENT_RISK_HOLD_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   })
   .superRefine((value, context) => {
     if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {

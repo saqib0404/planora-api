@@ -8,6 +8,8 @@ import { adminUserRouter } from '../modules/user/admin-user.route.js';
 import { userRouter } from '../modules/user/user.route.js';
 import { registrationRouter } from '../modules/registration/registration.route.js';
 import { invitationRouter } from '../modules/invitation/invitation.route.js';
+import { paymentRouter } from '../modules/payment/payment.route.js';
+import { registrationPaymentRouter } from '../modules/payment/registration-payment.route.js';
 
 export const apiRouter = Router();
 
@@ -28,3 +30,7 @@ apiRouter.use('/admin/categories', adminCategoryRouter);
 apiRouter.use('/registrations', registrationRouter);
 
 apiRouter.use('/invitations', invitationRouter);
+
+apiRouter.use('/payments', paymentRouter);
+
+apiRouter.use('/registrations', registrationPaymentRouter);

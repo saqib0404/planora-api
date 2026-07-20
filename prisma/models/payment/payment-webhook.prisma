@@ -1,18 +1,23 @@
 model PaymentWebhookEvent {
-  id            String          @id @default(uuid()) @db.Uuid
-  paymentId     String?         @db.Uuid
-  provider      PaymentProvider @default(SSLCOMMERZ)
-  transactionId String?         @db.VarChar(100)
-  payloadHash   String          @unique @db.VarChar(128)
-  payload       Json
-  status        WebhookStatus   @default(RECEIVED)
-  receivedAt    DateTime        @default(now())
-  processedAt   DateTime?
-  errorMessage  String?         @db.Text
+  id               String               @id @default(uuid()) @db.Uuid
+  paymentId        String?              @db.Uuid
+  provider         PaymentProvider      @default(SSLCOMMERZ)
+  source           PaymentEventSource
+  eventKey         String               @unique @db.Char(64)
+  transactionId    String               @db.VarChar(100)
+  validationId     String?              @db.VarChar(150)
+  providerStatus   String?              @db.VarChar(50)
+  processingStatus PaymentWebhookStatus @default(RECEIVED)
+  payload          Json
+  errorCode        String?              @db.VarChar(100)
+  errorMessage     String?              @db.VarChar(1000)
+  receivedAt       DateTime             @default(now())
+  processedAt      DateTime?
 
   payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
 
+  @@index([paymentId, receivedAt])
   @@index([transactionId, receivedAt])
-  @@index([status, receivedAt])
+  @@index([processingStatus, receivedAt])
   @@map("payment_webhook_events")
 }
