@@ -5,6 +5,9 @@ import {
   EventVisibility,
   Prisma,
   PricingType,
+  PaymentStatus,
+  RefundReasonType,
+  RefundStatus,
 } from '../../generated/prisma/client.js';
 
 import { AppError } from '../../common/errors/app-error.js';
@@ -24,6 +27,7 @@ import {
   assertEventCapacityCanBeChanged,
   promoteWaitlistForEvent,
 } from '../registration/registration-capacity.service.js';
+import { createRefundInTransaction } from '../refund/refund-policy.service.js';
 
 function createAuditFields(context: AuditRequestContext) {
   return {
@@ -31,20 +35,20 @@ function createAuditFields(context: AuditRequestContext) {
 
     ...(context.requestId
       ? {
-          requestId: context.requestId,
-        }
+        requestId: context.requestId,
+      }
       : {}),
 
     ...(context.ipAddress
       ? {
-          ipAddress: context.ipAddress,
-        }
+        ipAddress: context.ipAddress,
+      }
       : {}),
 
     ...(context.userAgent
       ? {
-          userAgent: context.userAgent,
-        }
+        userAgent: context.userAgent,
+      }
       : {}),
   };
 }
@@ -693,6 +697,59 @@ export async function cancelOwnedEvent(
       select: ownerEventSelect,
     });
 
+    const refundablePayments = await transaction.payment.findMany({
+      where: {
+        registration: {
+          eventId,
+        },
+
+        status: {
+          in: [PaymentStatus.VALIDATED, PaymentStatus.PARTIALLY_REFUNDED],
+        },
+      },
+
+      select: {
+        id: true,
+      },
+    });
+
+    const refundRequestIds: string[] = [];
+
+    for (const payment of refundablePayments) {
+      try {
+        const refund = await createRefundInTransaction(transaction, {
+          paymentId: payment.id,
+
+          requestedById: organizerId,
+
+          reviewedById: organizerId,
+
+          reasonType: RefundReasonType.EVENT_CANCELLED,
+
+          status: RefundStatus.APPROVED,
+
+          reason: `Event cancelled: ${reason}`,
+
+          decisionNote: reason,
+
+          idempotencyKey: `event-cancelled:${eventId}:${payment.id}`,
+
+          automatic: true,
+        });
+
+        refundRequestIds.push(refund.id);
+      } catch (error) {
+        if (
+          !(
+            error instanceof AppError &&
+            error.code === 'PAYMENT_ALREADY_FULLY_REFUNDED'
+          )
+        ) {
+          throw error;
+        }
+      }
+    }
+
     await transaction.auditLog.create({
       data: {
         ...createAuditFields(context),
@@ -713,7 +770,10 @@ export async function cancelOwnedEvent(
       },
     });
 
-    return event;
+    return {
+      event,
+      refundRequestIds,
+    };
   });
 }
 
@@ -809,29 +869,29 @@ export async function listOwnedEvents(organizerId: string, input: OwnerEventQuer
 
     ...(input.status
       ? {
-          status: input.status,
-        }
+        status: input.status,
+      }
       : {}),
 
     ...(input.q
       ? {
-          OR: [
-            {
-              title: {
-                contains: input.q,
+        OR: [
+          {
+            title: {
+              contains: input.q,
 
-                mode: 'insensitive',
-              },
+              mode: 'insensitive',
             },
-            {
-              summary: {
-                contains: input.q,
+          },
+          {
+            summary: {
+              contains: input.q,
 
-                mode: 'insensitive',
-              },
+              mode: 'insensitive',
             },
-          ],
-        }
+          },
+        ],
+      }
       : {}),
   };
 
@@ -877,102 +937,102 @@ export async function listPublicEvents(input: PublicEventQuery) {
 
       ...(input.startTo
         ? {
-            lte: input.startTo,
-          }
+          lte: input.startTo,
+        }
         : {}),
     },
 
     ...(input.q
       ? {
-          OR: [
-            {
-              title: {
-                contains: input.q,
+        OR: [
+          {
+            title: {
+              contains: input.q,
 
-                mode: 'insensitive',
-              },
+              mode: 'insensitive',
             },
-            {
-              summary: {
-                contains: input.q,
+          },
+          {
+            summary: {
+              contains: input.q,
 
-                mode: 'insensitive',
-              },
+              mode: 'insensitive',
             },
-            {
-              description: {
-                contains: input.q,
+          },
+          {
+            description: {
+              contains: input.q,
 
-                mode: 'insensitive',
-              },
+              mode: 'insensitive',
             },
-            {
-              organizer: {
-                profile: {
-                  is: {
-                    displayName: {
-                      contains: input.q,
+          },
+          {
+            organizer: {
+              profile: {
+                is: {
+                  displayName: {
+                    contains: input.q,
 
-                      mode: 'insensitive',
-                    },
+                    mode: 'insensitive',
                   },
                 },
               },
             },
-          ],
-        }
+          },
+        ],
+      }
       : {}),
 
     ...(input.category
       ? {
-          category: {
-            is: {
-              slug: input.category,
+        category: {
+          is: {
+            slug: input.category,
 
-              isActive: true,
-            },
+            isActive: true,
           },
-        }
+        },
+      }
       : {}),
 
     ...(input.format
       ? {
-          format: input.format,
-        }
+        format: input.format,
+      }
       : {}),
 
     ...(input.pricingType
       ? {
-          pricingType: input.pricingType,
-        }
+        pricingType: input.pricingType,
+      }
       : {}),
 
     ...(input.city
       ? {
-          city: {
-            contains: input.city,
+        city: {
+          contains: input.city,
 
-            mode: 'insensitive',
-          },
-        }
+          mode: 'insensitive',
+        },
+      }
       : {}),
 
     ...(input.feeMin !== undefined || input.feeMax !== undefined
       ? {
-          fee: {
-            ...(input.feeMin !== undefined
-              ? {
-                  gte: input.feeMin,
-                }
-              : {}),
+        fee: {
+          ...(input.feeMin !== undefined
+            ? {
+              gte: input.feeMin,
+            }
+            : {}),
 
-            ...(input.feeMax !== undefined
-              ? {
-                  lte: input.feeMax,
-                }
-              : {}),
-          },
-        }
+          ...(input.feeMax !== undefined
+            ? {
+              lte: input.feeMax,
+            }
+            : {}),
+        },
+      }
       : {}),
   };
 
@@ -1050,32 +1110,32 @@ export async function getPublicEventBySlug(slug: string) {
 
   const relatedEvents = event.category
     ? await prisma.event.findMany({
-        where: {
-          id: {
-            not: event.id,
-          },
-
-          categoryId: event.category.id,
-
-          status: EventStatus.PUBLISHED,
-
-          visibility: EventVisibility.PUBLIC,
-
-          deletedAt: null,
-
-          startAt: {
-            gt: new Date(),
-          },
+      where: {
+        id: {
+          not: event.id,
         },
 
-        orderBy: {
-          startAt: 'asc',
+        categoryId: event.category.id,
+
+        status: EventStatus.PUBLISHED,
+
+        visibility: EventVisibility.PUBLIC,
+
+        deletedAt: null,
+
+        startAt: {
+          gt: new Date(),
         },
+      },
 
-        take: 4,
+      orderBy: {
+        startAt: 'asc',
+      },
 
-        select: eventCardSelect,
-      })
+      take: 4,
+
+      select: eventCardSelect,
+    })
     : [];
 
   const approvedParticipants = event._count.registrations;

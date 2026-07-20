@@ -31,8 +31,8 @@ model User {
   invitationsSent     EventInvitation[] @relation("InvitationSender")
   invitationsReceived EventInvitation[] @relation("InvitationRecipient")
 
-  refundRequests RefundRequest[] @relation("RefundRequester")
-  refundReviews  RefundRequest[] @relation("RefundReviewer")
+  refundRequestsCreated  RefundRequest[] @relation("RefundRequestedBy")
+  refundRequestsReviewed RefundRequest[] @relation("RefundReviewedBy")
 
   checkInsPerformed CheckInRecord[] @relation("CheckInStaff")
   notifications     Notification[]

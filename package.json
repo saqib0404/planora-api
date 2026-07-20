@@ -27,7 +27,9 @@
     "postinstall": "prisma generate",
     "auth:cleanup": "tsx src/scripts/cleanup-auth-data.ts",
     "registration:cleanup": "tsx src/scripts/cleanup-registration-holds.ts",
-    "invitation:cleanup": "tsx src/scripts/cleanup-invitations.ts"
+    "invitation:cleanup": "tsx src/scripts/cleanup-invitations.ts",
+    "refund:process": "tsx src/scripts/process-approved-refunds.ts",
+    "refund:reconcile": "tsx src/scripts/reconcile-refunds.ts"
   },
   "keywords": [],
   "author": "",

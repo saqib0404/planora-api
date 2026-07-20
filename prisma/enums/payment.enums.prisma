@@ -4,12 +4,3 @@ enum WebhookStatus {
   IGNORED
   FAILED
 }
-
-enum RefundStatus {
-  REQUESTED
-  APPROVED
-  REJECTED
-  PROCESSING
-  COMPLETED
-  FAILED
-}

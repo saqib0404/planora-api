@@ -10,6 +10,9 @@ import { registrationRouter } from '../modules/registration/registration.route.j
 import { invitationRouter } from '../modules/invitation/invitation.route.js';
 import { paymentRouter } from '../modules/payment/payment.route.js';
 import { registrationPaymentRouter } from '../modules/payment/registration-payment.route.js';
+import { adminRefundRouter } from '../modules/refund/admin-refund.route.js';
+import { refundRouter } from '../modules/refund/refund.route.js';
+import { paymentRefundRouter } from '../modules/refund/payment-refund.route.js';
 
 export const apiRouter = Router();
 
@@ -34,3 +37,18 @@ apiRouter.use('/invitations', invitationRouter);
 apiRouter.use('/payments', paymentRouter);
 
 apiRouter.use('/registrations', registrationPaymentRouter);
+
+apiRouter.use(
+  '/payments',
+  paymentRefundRouter,
+);
+
+apiRouter.use(
+  '/refunds',
+  refundRouter,
+);
+
+apiRouter.use(
+  '/admin/refunds',
+  adminRefundRouter,
+);

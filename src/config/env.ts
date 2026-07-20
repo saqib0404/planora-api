@@ -119,6 +119,27 @@ const envSchema = z
     API_PUBLIC_URL: z.string().url(),
 
     PAYMENT_RISK_HOLD_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+
+    REFUND_PROCESS_BATCH_SIZE: z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(500)
+  .default(50),
+
+REFUND_RECONCILIATION_BATCH_SIZE: z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(500)
+  .default(100),
+
+REFUND_INITIATION_STALE_MINUTES: z.coerce
+  .number()
+  .int()
+  .min(5)
+  .max(120)
+  .default(10),
   })
   .superRefine((value, context) => {
     if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {

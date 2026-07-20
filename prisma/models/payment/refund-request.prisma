@@ -1,26 +1,43 @@
 model RefundRequest {
-  id               String       @id @default(uuid()) @db.Uuid
-  paymentId        String       @db.Uuid
-  requestedById    String       @db.Uuid
-  reviewedById     String?      @db.Uuid
-  amount           Decimal      @db.Decimal(12, 2)
-  reason           String       @db.VarChar(500)
-  status           RefundStatus @default(REQUESTED)
-  providerRefundId String?      @unique @db.VarChar(255)
-  reviewNote       String?      @db.VarChar(500)
-  requestedAt      DateTime     @default(now())
-  reviewedAt       DateTime?
-  completedAt      DateTime?
-  updatedAt        DateTime     @updatedAt
+  id                  String           @id @default(uuid()) @db.Uuid
+  paymentId           String           @db.Uuid
+  requestedById       String?          @db.Uuid
+  reviewedById        String?          @db.Uuid
+  reasonType          RefundReasonType
+  status              RefundStatus     @default(REQUESTED)
+  amount              Decimal          @db.Decimal(12, 2)
+  currency            String           @db.Char(3)
+  reason              String           @db.VarChar(500)
+  decisionNote        String?          @db.VarChar(500)
+  idempotencyKey      String           @db.VarChar(100)
+  refundTransactionId String           @unique @db.VarChar(30)
+  providerRefundId    String?          @unique @db.VarChar(50)
+  providerStatus      String?          @db.VarChar(30)
+  providerPayload     Json?
+  automatic           Boolean          @default(false)
+  attemptCount        Int              @default(0)
+  lastAttemptAt       DateTime?
+  requestedAt         DateTime         @default(now())
+  reviewedAt          DateTime?
+  initiatedAt         DateTime?
+  refundedAt          DateTime?
+  rejectedAt          DateTime?
+  failedAt            DateTime?
+  cancelledAt         DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
 
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
-  requestedBy User @relation("RefundRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  requestedBy User? @relation("RefundRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
 
-  reviewedBy User? @relation("RefundReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedBy User? @relation("RefundReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
+  @@unique([paymentId, idempotencyKey])
   @@index([paymentId, status])
-  @@index([requestedById, requestedAt])
   @@index([status, requestedAt])
+  @@index([requestedById, requestedAt])
+  @@index([reviewedById, reviewedAt])
+  @@index([providerRefundId, status])
   @@map("refund_requests")
 }
