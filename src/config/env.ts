@@ -93,6 +93,20 @@ const envSchema = z
     EVENT_MEDIA_MAX_FILES: z.coerce.number().int().min(1).max(10).default(6),
 
     EVENT_MEDIA_MAX_ITEMS: z.coerce.number().int().min(1).max(30).default(12),
+
+    REGISTRATION_PAYMENT_HOLD_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(5)
+      .max(120)
+      .default(20),
+
+    REGISTRATION_CLEANUP_BATCH_SIZE: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(1000)
+      .default(100),
   })
   .superRefine((value, context) => {
     if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {

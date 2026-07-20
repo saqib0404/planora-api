@@ -6,6 +6,7 @@ import { eventRouter } from '../modules/event/event.route.js';
 import { healthRouter } from '../modules/health/health.route.js';
 import { adminUserRouter } from '../modules/user/admin-user.route.js';
 import { userRouter } from '../modules/user/user.route.js';
+import { registrationRouter } from '../modules/registration/registration.route.js';
 
 export const apiRouter = Router();
 
@@ -22,3 +23,8 @@ apiRouter.use('/events', eventRouter);
 apiRouter.use('/admin/users', adminUserRouter);
 
 apiRouter.use('/admin/categories', adminCategoryRouter);
+
+apiRouter.use(
+    '/registrations',
+    registrationRouter,
+);

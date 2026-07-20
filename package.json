@@ -25,7 +25,8 @@
     "prisma:studio": "prisma studio",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "postinstall": "prisma generate",
-    "auth:cleanup": "tsx src/scripts/cleanup-auth-data.ts"
+    "auth:cleanup": "tsx src/scripts/cleanup-auth-data.ts",
+    "registration:cleanup": "tsx src/scripts/cleanup-registration-holds.ts"
   },
   "keywords": [],
   "author": "",

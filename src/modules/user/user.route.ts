@@ -11,6 +11,7 @@ import {
   uploadCurrentAvatar,
 } from './user.controller.js';
 import { getMyBookmarks } from '../event/bookmark/event-bookmark.controller.js';
+import { getCurrentUserRegistrations } from '../registration/registration.controller.js';
 
 export const userRouter = Router();
 
@@ -35,5 +36,11 @@ userRouter.post(
 userRouter.delete('/me/avatar', authenticate, deleteCurrentAvatar);
 
 userRouter.get('/me/bookmarks', authenticate, getMyBookmarks);
+
+userRouter.get(
+  '/me/registrations',
+  authenticate,
+  getCurrentUserRegistrations,
+);
 
 userRouter.get('/:username', getPublicProfile);

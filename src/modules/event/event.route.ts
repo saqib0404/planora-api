@@ -13,6 +13,7 @@ import {
   updateEvent,
 } from './event.controller.js';
 import { eventOperationsRouter } from './event-operations.route.js';
+import { eventRegistrationRouter } from '../registration/event-registration.route.js';
 
 export const eventRouter = Router();
 
@@ -35,5 +36,9 @@ eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftE
 eventRouter.use(eventOperationsRouter);
 
 eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftEvent);
+
+eventRouter.use(
+  eventRegistrationRouter,
+);
 
 eventRouter.get('/:slug', getPublicEvent);

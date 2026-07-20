@@ -7,6 +7,7 @@ model EventRegistration {
   status             RegistrationStatus
   source             RegistrationSource @default(SELF)
   waitlistPosition   Int?
+  paymentExpiresAt   DateTime?
   requestedAt        DateTime           @default(now())
   reviewedAt         DateTime?
   reviewedById       String?            @db.Uuid
@@ -37,6 +38,7 @@ model EventRegistration {
   @@index([eventId, status, requestedAt])
   @@index([userId, status, requestedAt])
   @@index([eventId, waitlistPosition])
+  @@index([status, paymentExpiresAt])
   @@index([reviewedById, reviewedAt])
   @@map("event_registrations")
 }
