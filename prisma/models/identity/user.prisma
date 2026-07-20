@@ -34,11 +34,18 @@ model User {
   refundRequestsCreated  RefundRequest[] @relation("RefundRequestedBy")
   refundRequestsReviewed RefundRequest[] @relation("RefundReviewedBy")
 
-  checkInsPerformed CheckInRecord[] @relation("CheckInStaff")
-  notifications     Notification[]
+  notifications Notification[]
 
   reportsFiled    EventReport[] @relation("ReportReporter")
   reportsReviewed EventReport[] @relation("ReportReviewer")
+
+  ticketsInvalidated EventTicket[] @relation("TicketInvalidator")
+
+  checkInsAsAttendee CheckInRecord[] @relation("CheckInAttendee")
+  checkInsPerformed  CheckInRecord[] @relation("CheckInScanner")
+
+  checkInScansAsAttendee CheckInScan[] @relation("CheckInScanAttendee")
+  checkInScansPerformed  CheckInScan[] @relation("CheckInScanScanner")
 
   auditLogs AuditLog[]
 

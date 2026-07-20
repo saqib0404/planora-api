@@ -28,6 +28,7 @@ import {
   validateSslCommerzPayment,
 } from './sslcommerz/sslcommerz.client.js';
 import type { SslCommerzProviderRecord } from './sslcommerz/sslcommerz.types.js';
+import { issueTicketInTransaction } from '../ticket/ticket-issuance.service.js';
 
 export interface PaymentSignalResult {
   duplicate: boolean;
@@ -164,7 +165,6 @@ async function applyValidatedPayment(
         where: {
           id: paymentId,
         },
-
         include: {
           registration: {
             include: {
@@ -177,11 +177,9 @@ async function applyValidatedPayment(
                   status: true,
                   visibility: true,
                   approvalRequired: true,
-
                   pricingType: true,
                   capacity: true,
                   waitlistEnabled: true,
-
                   startAt: true,
                 },
               },
@@ -200,10 +198,8 @@ async function applyValidatedPayment(
           where: {
             id: webhookEventId,
           },
-
           data: {
             processingStatus: PaymentWebhookStatus.DUPLICATE,
-
             processedAt: new Date(),
           },
         });
@@ -212,9 +208,7 @@ async function applyValidatedPayment(
           duplicate: true,
           accepted: true,
           paymentId: payment.id,
-
           paymentStatus: payment.status,
-
           registrationStatus: payment.registration.status,
         };
       }
@@ -230,22 +224,14 @@ async function applyValidatedPayment(
           where: {
             id: payment.id,
           },
-
           data: {
             status: PaymentStatus.RISK_REVIEW,
-
             validationId: record.validationId,
-
             riskLevel: 1,
-
             riskTitle: record.riskTitle,
-
             bankTransactionId: record.bankTransactionId,
-
             cardType: record.cardType,
-
             expiresAt: riskExpiry,
-
             providerPayload: sanitizeProviderPayload(record.raw),
           },
         });
@@ -253,10 +239,8 @@ async function applyValidatedPayment(
         await transaction.eventRegistration.updateMany({
           where: {
             id: payment.registrationId,
-
             status: RegistrationStatus.PENDING_PAYMENT,
           },
-
           data: {
             paymentExpiresAt: riskExpiry,
           },
@@ -266,10 +250,8 @@ async function applyValidatedPayment(
           where: {
             id: webhookEventId,
           },
-
           data: {
             processingStatus: PaymentWebhookStatus.PROCESSED,
-
             processedAt: new Date(),
           },
         });
@@ -277,18 +259,12 @@ async function applyValidatedPayment(
         await transaction.auditLog.create({
           data: {
             actorId: null,
-
             action: 'PAYMENT_RISK_REVIEW_REQUIRED',
-
             entityType: 'Payment',
-
             entityId: payment.id,
-
             metadata: {
               registrationId: payment.registrationId,
-
               riskLevel: 1,
-
               riskTitle: record.riskTitle,
             },
           },
@@ -298,9 +274,7 @@ async function applyValidatedPayment(
           duplicate: false,
           accepted: true,
           paymentId: payment.id,
-
           paymentStatus: PaymentStatus.RISK_REVIEW,
-
           registrationStatus: payment.registration.status,
         };
       }
@@ -320,22 +294,14 @@ async function applyValidatedPayment(
         where: {
           id: payment.id,
         },
-
         data: {
           status: PaymentStatus.VALIDATED,
-
           validationId: record.validationId,
-
           riskLevel: record.riskLevel ?? 0,
-
           riskTitle: record.riskTitle,
-
           bankTransactionId: record.bankTransactionId,
-
           cardType: record.cardType,
-
           validatedAt: now,
-
           providerPayload: sanitizeProviderPayload(record.raw),
         },
       });
@@ -343,55 +309,44 @@ async function applyValidatedPayment(
       await transaction.eventRegistration.updateMany({
         where: {
           id: payment.registrationId,
-
           status: RegistrationStatus.PENDING_PAYMENT,
         },
-
         data: {
           status: nextRegistrationStatus,
-
           paymentExpiresAt: null,
         },
       });
 
+      // --- New Ticket Issuance Update Added Here ---
+      if (nextRegistrationStatus === RegistrationStatus.APPROVED) {
+        await issueTicketInTransaction(transaction, payment.registrationId, null);
+      }
+      // --------------------------------------------
+
       await createInAppNotification(transaction, {
         userId: payment.registration.userId,
-
         type: NotificationType.SYSTEM,
-
         title: 'Payment confirmed',
-
         body: requiresApprovalAfterPayment
           ? `Your payment for ${payment.registration.event.title} was confirmed. The registration is awaiting organizer approval.`
           : `Your payment for ${payment.registration.event.title} was confirmed.`,
-
         data: {
           paymentId: payment.id,
-
           registrationId: payment.registrationId,
-
           eventId: payment.registration.event.id,
-
           eventSlug: payment.registration.event.slug,
-
           registrationStatus: nextRegistrationStatus,
         },
       });
 
       await createInAppNotification(transaction, {
         userId: payment.registration.event.organizerId,
-
         type: NotificationType.SYSTEM,
-
         title: 'Participant payment confirmed',
-
         body: `A payment for ${payment.registration.event.title} was validated.`,
-
         data: {
           paymentId: payment.id,
-
           registrationId: payment.registrationId,
-
           eventId: payment.registration.event.id,
         },
       });
@@ -400,10 +355,8 @@ async function applyValidatedPayment(
         where: {
           id: webhookEventId,
         },
-
         data: {
           processingStatus: PaymentWebhookStatus.PROCESSED,
-
           processedAt: now,
         },
       });
@@ -411,18 +364,12 @@ async function applyValidatedPayment(
       await transaction.auditLog.create({
         data: {
           actorId: null,
-
           action: 'PAYMENT_VALIDATED',
-
           entityType: 'Payment',
-
           entityId: payment.id,
-
           metadata: {
             registrationId: payment.registrationId,
-
             transactionId: payment.transactionId,
-
             registrationStatus: nextRegistrationStatus,
           },
         },
@@ -432,9 +379,7 @@ async function applyValidatedPayment(
         duplicate: false,
         accepted: true,
         paymentId: payment.id,
-
         paymentStatus: 'VALIDATED',
-
         registrationStatus: nextRegistrationStatus,
       };
     },

@@ -41,6 +41,7 @@ import { attendeeInvitationSelect, organizerInvitationSelect } from './invitatio
 import type { EventInvitationQuery, MyInvitationQuery } from './invitation.validation.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
+import { issueTicketInTransaction } from '../ticket/ticket-issuance.service.js';
 
 function createAuditFields(context: AuditRequestContext) {
   return {
@@ -690,7 +691,6 @@ export async function acceptEventInvitation(
         where: {
           id: parsed.id,
         },
-
         select: {
           eventId: true,
         },
@@ -710,7 +710,6 @@ export async function acceptEventInvitation(
         where: {
           id: parsed.id,
         },
-
         include: {
           event: {
             select: {
@@ -722,14 +721,10 @@ export async function acceptEventInvitation(
               visibility: true,
               pricingType: true,
               approvalRequired: true,
-
               capacity: true,
               waitlistEnabled: true,
-
               registrationOpensAt: true,
-
               registrationClosesAt: true,
-
               startAt: true,
               deletedAt: true,
             },
@@ -756,7 +751,6 @@ export async function acceptEventInvitation(
             where: {
               id: invitation.id,
             },
-
             data: {
               status: InvitationStatus.EXPIRED,
             },
@@ -800,7 +794,6 @@ export async function acceptEventInvitation(
         where: {
           id: userId,
         },
-
         select: {
           id: true,
           email: true,
@@ -842,7 +835,6 @@ export async function acceptEventInvitation(
         where: {
           eventId_userId: {
             eventId: invitation.eventId,
-
             userId: user.id,
           },
         },
@@ -883,9 +875,7 @@ export async function acceptEventInvitation(
       const hasAvailableSeat = remainingCapacity === null || remainingCapacity > 0;
 
       let status: RegistrationStatus;
-
       let waitlistPosition: number | null = null;
-
       let paymentExpiresAt: Date | null = null;
 
       if (!hasAvailableSeat) {
@@ -894,17 +884,9 @@ export async function acceptEventInvitation(
         }
 
         status = RegistrationStatus.WAITLISTED;
-
         waitlistPosition = await getNextWaitlistPosition(transaction, invitation.event.id);
       } else if (invitation.event.pricingType === PricingType.PAID) {
-        /*
-         * Paid private path:
-         * invitation accepted
-         * -> payment required
-         * -> pending approval after validated payment
-         */
         status = RegistrationStatus.PENDING_PAYMENT;
-
         paymentExpiresAt = createPaymentExpiration(now);
       } else if (invitation.event.approvalRequired) {
         status = RegistrationStatus.PENDING_APPROVAL;
@@ -914,11 +896,8 @@ export async function acceptEventInvitation(
 
       const resetData = {
         invitationId: invitation.id,
-
         status,
-
         source: RegistrationSource.INVITATION,
-
         waitlistPosition,
         paymentExpiresAt,
         requestedAt: now,
@@ -927,7 +906,6 @@ export async function acceptEventInvitation(
         reviewNote: null,
         cancelledAt: null,
         cancellationReason: null,
-
         bannedAt: null,
         bannedById: null,
         banReason: null,
@@ -938,37 +916,34 @@ export async function acceptEventInvitation(
             where: {
               id: existingRegistration.id,
             },
-
             data: resetData,
           })
         : await transaction.eventRegistration.create({
             data: {
               registrationCode: generateRegistrationCode(),
-
               eventId: invitation.event.id,
-
               userId: user.id,
-
               ...resetData,
             },
           });
 
+      // --- New Ticket Issuance Update Added Here ---
+      if (registration.status === RegistrationStatus.APPROVED) {
+        await issueTicketInTransaction(transaction, registration.id, user.id);
+      }
+      // --------------------------------------------
+
       const claimedInvitation = await transaction.eventInvitation.updateMany({
         where: {
           id: invitation.id,
-
           status: InvitationStatus.PENDING,
-
           expiresAt: {
             gt: now,
           },
         },
-
         data: {
           status: InvitationStatus.ACCEPTED,
-
           inviteeId: user.id,
-
           respondedAt: now,
         },
       });
@@ -983,29 +958,20 @@ export async function acceptEventInvitation(
 
       await createInAppNotification(transaction, {
         userId: invitation.event.organizerId,
-
         type: NotificationType.SYSTEM,
-
         title: 'Invitation accepted',
-
         body: `${user.email} accepted the invitation to ${invitation.event.title}.`,
-
         data: {
           invitationId: invitation.id,
-
           eventId: invitation.event.id,
-
           registrationId: registration.id,
-
           status: registration.status,
         },
       });
 
       await createInAppNotification(transaction, {
         userId: user.id,
-
         type: NotificationType.REGISTRATION_SUBMITTED,
-
         title:
           status === RegistrationStatus.PENDING_PAYMENT
             ? 'Invitation accepted — payment required'
@@ -1014,18 +980,12 @@ export async function acceptEventInvitation(
               : status === RegistrationStatus.WAITLISTED
                 ? 'Invitation accepted — waitlisted'
                 : 'Invitation accepted',
-
         body: `Your response for ${invitation.event.title} was recorded.`,
-
         data: {
           invitationId: invitation.id,
-
           eventId: invitation.event.id,
-
           eventSlug: invitation.event.slug,
-
           registrationId: registration.id,
-
           status,
         },
       });
@@ -1033,18 +993,12 @@ export async function acceptEventInvitation(
       await transaction.auditLog.create({
         data: {
           ...createAuditFields(context),
-
           action: 'EVENT_INVITATION_ACCEPTED',
-
           entityType: 'EventInvitation',
-
           entityId: invitation.id,
-
           metadata: {
             eventId: invitation.event.id,
-
             registrationId: registration.id,
-
             registrationStatus: status,
           },
         },
@@ -1053,12 +1007,9 @@ export async function acceptEventInvitation(
       return {
         invitation: {
           id: invitation.id,
-
           status: InvitationStatus.ACCEPTED,
-
           respondedAt: now,
         },
-
         registration,
       };
     },

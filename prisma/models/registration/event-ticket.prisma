@@ -1,19 +1,28 @@
 model EventTicket {
-  id             String       @id @default(uuid()) @db.Uuid
-  registrationId String       @unique @db.Uuid
-  ticketNumber   String       @unique @db.VarChar(40)
-  qrTokenHash    String       @unique @db.VarChar(255)
-  status         TicketStatus @default(ACTIVE)
-  issuedAt       DateTime     @default(now())
-  expiresAt      DateTime?
-  revokedAt      DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id                 String                    @id @default(uuid()) @db.Uuid
+  registrationId     String                    @unique @db.Uuid
+  ticketNumber       String                    @unique @db.VarChar(30)
+  qrNonce            String                    @db.Uuid
+  secretHash         String                    @db.Char(64)
+  status             TicketStatus              @default(ACTIVE)
+  issuedAt           DateTime                  @default(now())
+  expiresAt          DateTime
+  usedAt             DateTime?
+  invalidatedAt      DateTime?
+  invalidatedById    String?                   @db.Uuid
+  invalidationReason TicketInvalidationReason?
+  invalidationNote   String?                   @db.VarChar(500)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
 
-  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+
+  invalidatedBy User? @relation("TicketInvalidator", fields: [invalidatedById], references: [id], onDelete: SetNull)
 
   checkIn CheckInRecord?
+  scans   CheckInScan[]
 
   @@index([status, expiresAt])
+  @@index([invalidatedById, invalidatedAt])
   @@map("event_tickets")
 }

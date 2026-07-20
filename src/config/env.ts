@@ -120,26 +120,23 @@ const envSchema = z
 
     PAYMENT_RISK_HOLD_HOURS: z.coerce.number().int().min(1).max(168).default(24),
 
-    REFUND_PROCESS_BATCH_SIZE: z.coerce
-  .number()
-  .int()
-  .min(1)
-  .max(500)
-  .default(50),
+    REFUND_PROCESS_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
 
-REFUND_RECONCILIATION_BATCH_SIZE: z.coerce
-  .number()
-  .int()
-  .min(1)
-  .max(500)
-  .default(100),
+    REFUND_RECONCILIATION_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
 
-REFUND_INITIATION_STALE_MINUTES: z.coerce
-  .number()
-  .int()
-  .min(5)
-  .max(120)
-  .default(10),
+    REFUND_INITIATION_STALE_MINUTES: z.coerce.number().int().min(5).max(120).default(10),
+    TICKET_SIGNING_SECRET: z
+      .string()
+      .trim()
+      .min(43, 'TICKET_SIGNING_SECRET must contain at least 256 bits of entropy'),
+
+    CHECK_IN_OPENS_MINUTES_BEFORE: z.coerce.number().int().min(0).max(1440).default(120),
+
+    CHECK_IN_CLOSES_MINUTES_AFTER: z.coerce.number().int().min(0).max(1440).default(240),
+
+    TICKET_QR_WIDTH: z.coerce.number().int().min(256).max(1024).default(512),
+
+    TICKET_CLEANUP_BATCH_SIZE: z.coerce.number().int().min(10).max(5000).default(500),
   })
   .superRefine((value, context) => {
     if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {

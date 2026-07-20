@@ -1,6 +1,4 @@
-import {
-  Router,
-} from 'express';
+import { Router } from 'express';
 
 import {
   authenticate,
@@ -14,12 +12,9 @@ import {
   reconcileRefund,
   rejectRefund,
 } from './refund.controller.js';
-import {
-  refundAdminRateLimiter,
-} from './refund-rate-limit.middleware.js';
+import { refundAdminRateLimiter } from './refund-rate-limit.middleware.js';
 
-export const adminRefundRouter =
-  Router();
+export const adminRefundRouter = Router();
 
 adminRefundRouter.use(
   authenticate,
@@ -28,27 +23,12 @@ adminRefundRouter.use(
   refundAdminRateLimiter,
 );
 
-adminRefundRouter.get(
-  '/',
-  getAdminRefunds,
-);
+adminRefundRouter.get('/', getAdminRefunds);
 
-adminRefundRouter.post(
-  '/:refundId/approve',
-  approveRefund,
-);
+adminRefundRouter.post('/:refundId/approve', approveRefund);
 
-adminRefundRouter.post(
-  '/:refundId/reject',
-  rejectRefund,
-);
+adminRefundRouter.post('/:refundId/reject', rejectRefund);
 
-adminRefundRouter.post(
-  '/:refundId/initiate',
-  initiateRefund,
-);
+adminRefundRouter.post('/:refundId/initiate', initiateRefund);
 
-adminRefundRouter.post(
-  '/:refundId/reconcile',
-  reconcileRefund,
-);
+adminRefundRouter.post('/:refundId/reconcile', reconcileRefund);

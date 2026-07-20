@@ -23,13 +23,6 @@ enum InvitationStatus {
   EXPIRED
 }
 
-enum TicketStatus {
-  ACTIVE
-  USED
-  REVOKED
-  EXPIRED
-}
-
 enum CheckInMethod {
   QR
   MANUAL

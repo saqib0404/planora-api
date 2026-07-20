@@ -49,6 +49,8 @@ model Event {
   registrations EventRegistration[]
   invitations   EventInvitation[]
   reports       EventReport[]
+  checkIns      CheckInRecord[]
+  checkInScans  CheckInScan[]
 
   @@index([status, startAt])
   @@index([visibility, status, startAt])

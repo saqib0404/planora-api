@@ -15,6 +15,7 @@ import {
 import { eventOperationsRouter } from './event-operations.route.js';
 import { eventRegistrationRouter } from '../registration/event-registration.route.js';
 import { eventInvitationRouter } from '../invitation/event-invitation.route.js';
+import { eventCheckInRouter } from '../check-in/event-check-in.route.js';
 
 export const eventRouter = Router();
 
@@ -34,12 +35,14 @@ eventRouter.post('/:eventId/cancel', authenticate, requireVerifiedEmail, cancelE
 
 eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftEvent);
 
-eventRouter.use(eventOperationsRouter);
-
 eventRouter.delete('/:eventId', authenticate, requireVerifiedEmail, deleteDraftEvent);
+
+eventRouter.use(eventOperationsRouter);
 
 eventRouter.use(eventRegistrationRouter);
 
 eventRouter.use(eventInvitationRouter);
+
+eventRouter.use(eventCheckInRouter);
 
 eventRouter.get('/:slug', getPublicEvent);

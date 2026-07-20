@@ -14,6 +14,7 @@ import { getMyBookmarks } from '../event/bookmark/event-bookmark.controller.js';
 import { getCurrentUserRegistrations } from '../registration/registration.controller.js';
 import { getMyInvitations } from '../invitation/invitation.controller.js';
 import { getMyRefunds } from '../refund/refund.controller.js';
+import { getCurrentUserTickets } from '../ticket/ticket.controller.js';
 
 export const userRouter = Router();
 
@@ -43,11 +44,8 @@ userRouter.get('/me/registrations', authenticate, getCurrentUserRegistrations);
 
 userRouter.get('/me/invitations', authenticate, getMyInvitations);
 
-userRouter.get(
-  '/me/refunds',
-  authenticate,
-  requireVerifiedEmail,
-  getMyRefunds,
-);
+userRouter.get('/me/refunds', authenticate, requireVerifiedEmail, getMyRefunds);
+
+userRouter.get('/me/tickets', authenticate, requireVerifiedEmail, getCurrentUserTickets);
 
 userRouter.get('/:username', getPublicProfile);

@@ -10,6 +10,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { createInAppNotification } from '../notification/notification.service.js';
 import { createPaymentExpiration, SEAT_CONSUMING_STATUSES } from './registration.constants.js';
+import { issueTicketInTransaction } from '../ticket/ticket-issuance.service.js';
 
 interface CapacityEvent {
   id: string;
@@ -234,6 +235,10 @@ export async function promoteWaitlistInTransaction(
         updatedAt: new Date(),
       },
     });
+
+    if (nextStatus === RegistrationStatus.APPROVED) {
+      await issueTicketInTransaction(transaction, registration.id, null);
+    }
 
     await createInAppNotification(transaction, {
       userId: registration.userId,

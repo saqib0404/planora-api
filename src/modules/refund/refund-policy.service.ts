@@ -5,15 +5,10 @@ import {
   RefundStatus,
 } from '../../generated/prisma/client.js';
 
-import {
-  AppError,
-} from '../../common/errors/app-error.js';
-import {
-  generateRefundTransactionId,
-} from './refund-reference.js';
+import { AppError } from '../../common/errors/app-error.js';
+import { generateRefundTransactionId } from './refund-reference.js';
 
-export const RESERVED_REFUND_STATUSES:
-readonly RefundStatus[] = [
+export const RESERVED_REFUND_STATUSES: readonly RefundStatus[] = [
   RefundStatus.REQUESTED,
   RefundStatus.APPROVED,
   RefundStatus.INITIATING,
@@ -22,288 +17,191 @@ readonly RefundStatus[] = [
   RefundStatus.REFUNDED,
 ];
 
-const REFUNDABLE_PAYMENT_STATUSES:
-readonly PaymentStatus[] = [
+const REFUNDABLE_PAYMENT_STATUSES: readonly PaymentStatus[] = [
   PaymentStatus.VALIDATED,
   PaymentStatus.REFUND_PENDING,
   PaymentStatus.PARTIALLY_REFUNDED,
 ];
 
 export async function getRemainingRefundableAmount(
-  transaction:
-    Prisma.TransactionClient,
+  transaction: Prisma.TransactionClient,
   paymentId: string,
-  excludeRefundId?:
-    string,
+  excludeRefundId?: string,
 ): Promise<number> {
-  const payment =
-    await transaction.payment
-      .findUnique({
-        where: {
-          id: paymentId,
-        },
+  const payment = await transaction.payment.findUnique({
+    where: {
+      id: paymentId,
+    },
 
-        select: {
-          amount: true,
-        },
-      });
+    select: {
+      amount: true,
+    },
+  });
 
   if (!payment) {
-    throw new AppError(
-      404,
-      'The payment was not found',
-      'PAYMENT_NOT_FOUND',
-    );
+    throw new AppError(404, 'The payment was not found', 'PAYMENT_NOT_FOUND');
   }
 
-  const reserved =
-    await transaction
-      .refundRequest
-      .aggregate({
-        where: {
-          paymentId,
+  const reserved = await transaction.refundRequest.aggregate({
+    where: {
+      paymentId,
 
-          status: {
-            in: [
-              ...RESERVED_REFUND_STATUSES,
-            ],
-          },
+      status: {
+        in: [...RESERVED_REFUND_STATUSES],
+      },
 
-          ...(excludeRefundId
-            ? {
-                id: {
-                  not:
-                    excludeRefundId,
-                },
-              }
-            : {}),
-        },
+      ...(excludeRefundId
+        ? {
+            id: {
+              not: excludeRefundId,
+            },
+          }
+        : {}),
+    },
 
-        _sum: {
-          amount: true,
-        },
-      });
+    _sum: {
+      amount: true,
+    },
+  });
 
-  return Math.max(
-    Number(payment.amount) -
-      Number(
-        reserved._sum.amount ??
-          0,
-      ),
-    0,
-  );
+  return Math.max(Number(payment.amount) - Number(reserved._sum.amount ?? 0), 0);
 }
 
 export async function refreshPaymentRefundStatus(
-  transaction:
-    Prisma.TransactionClient,
+  transaction: Prisma.TransactionClient,
   paymentId: string,
 ): Promise<PaymentStatus> {
-  const payment =
-    await transaction.payment
-      .findUniqueOrThrow({
-        where: {
-          id: paymentId,
-        },
+  const payment = await transaction.payment.findUniqueOrThrow({
+    where: {
+      id: paymentId,
+    },
 
-        select: {
-          amount: true,
-        },
-      });
+    select: {
+      amount: true,
+    },
+  });
 
-  const refunded =
-    await transaction
-      .refundRequest
-      .aggregate({
-        where: {
-          paymentId,
+  const refunded = await transaction.refundRequest.aggregate({
+    where: {
+      paymentId,
 
-          status:
-            RefundStatus.REFUNDED,
-        },
+      status: RefundStatus.REFUNDED,
+    },
 
-        _sum: {
-          amount: true,
-        },
-      });
+    _sum: {
+      amount: true,
+    },
+  });
 
-  const unresolved =
-    await transaction
-      .refundRequest
-      .count({
-        where: {
-          paymentId,
+  const unresolved = await transaction.refundRequest.count({
+    where: {
+      paymentId,
 
-          status: {
-            in: [
-              RefundStatus
-                .REQUESTED,
+      status: {
+        in: [
+          RefundStatus.REQUESTED,
 
-              RefundStatus
-                .APPROVED,
+          RefundStatus.APPROVED,
 
-              RefundStatus
-                .INITIATING,
+          RefundStatus.INITIATING,
 
-              RefundStatus
-                .PROCESSING,
+          RefundStatus.PROCESSING,
 
-              RefundStatus
-                .FAILED,
-            ],
-          },
-        },
-      });
+          RefundStatus.FAILED,
+        ],
+      },
+    },
+  });
 
-  const paymentAmount =
-    Math.round(
-      Number(payment.amount) *
-        100,
-    );
+  const paymentAmount = Math.round(Number(payment.amount) * 100);
 
-  const refundedAmount =
-    Math.round(
-      Number(
-        refunded._sum.amount ??
-          0,
-      ) * 100,
-    );
+  const refundedAmount = Math.round(Number(refunded._sum.amount ?? 0) * 100);
 
-  let status:
-    PaymentStatus;
+  let status: PaymentStatus;
 
-  if (
-    refundedAmount >=
-    paymentAmount
-  ) {
-    status =
-      PaymentStatus.REFUNDED;
-  } else if (
-    unresolved > 0
-  ) {
-    status =
-      PaymentStatus
-        .REFUND_PENDING;
-  } else if (
-    refundedAmount > 0
-  ) {
-    status =
-      PaymentStatus
-        .PARTIALLY_REFUNDED;
+  if (refundedAmount >= paymentAmount) {
+    status = PaymentStatus.REFUNDED;
+  } else if (unresolved > 0) {
+    status = PaymentStatus.REFUND_PENDING;
+  } else if (refundedAmount > 0) {
+    status = PaymentStatus.PARTIALLY_REFUNDED;
   } else {
-    status =
-      PaymentStatus.VALIDATED;
+    status = PaymentStatus.VALIDATED;
   }
 
-  await transaction.payment
-    .update({
-      where: {
-        id: paymentId,
-      },
+  await transaction.payment.update({
+    where: {
+      id: paymentId,
+    },
 
-      data: {
-        status,
-      },
-    });
+    data: {
+      status,
+    },
+  });
 
   return status;
 }
 
 export interface CreateRefundInTransactionInput {
   paymentId: string;
-  requestedById:
-    | string
-    | null;
+  requestedById: string | null;
 
-  reviewedById:
-    | string
-    | null;
+  reviewedById: string | null;
 
-  reasonType:
-    RefundReasonType;
+  reasonType: RefundReasonType;
 
-  status:
-    "REQUESTED" |
-    "APPROVED";
+  status: 'REQUESTED' | 'APPROVED';
 
-  amount?:
-    number;
+  amount?: number;
 
   reason: string;
-  decisionNote?:
-    string | null;
+  decisionNote?: string | null;
 
-  idempotencyKey:
-    string;
+  idempotencyKey: string;
 
-  automatic:
-    boolean;
+  automatic: boolean;
 }
 
 export async function createRefundInTransaction(
-  transaction:
-    Prisma.TransactionClient,
-  input:
-    CreateRefundInTransactionInput,
+  transaction: Prisma.TransactionClient,
+  input: CreateRefundInTransactionInput,
 ) {
-  const existing =
-    await transaction
-      .refundRequest
-      .findUnique({
-        where: {
-          paymentId_idempotencyKey:
-            {
-              paymentId:
-                input.paymentId,
+  const existing = await transaction.refundRequest.findUnique({
+    where: {
+      paymentId_idempotencyKey: {
+        paymentId: input.paymentId,
 
-              idempotencyKey:
-                input.idempotencyKey,
-            },
-        },
-      });
+        idempotencyKey: input.idempotencyKey,
+      },
+    },
+  });
 
   if (existing) {
     return existing;
   }
 
-  const payment =
-    await transaction.payment
-      .findUnique({
-        where: {
-          id: input.paymentId,
-        },
+  const payment = await transaction.payment.findUnique({
+    where: {
+      id: input.paymentId,
+    },
 
-        select: {
-          id: true,
-          status: true,
-          currency: true,
-          bankTransactionId:
-            true,
-        },
-      });
+    select: {
+      id: true,
+      status: true,
+      currency: true,
+      bankTransactionId: true,
+    },
+  });
 
   if (!payment) {
-    throw new AppError(
-      404,
-      'The payment was not found',
-      'PAYMENT_NOT_FOUND',
-    );
+    throw new AppError(404, 'The payment was not found', 'PAYMENT_NOT_FOUND');
   }
 
-  if (
-    !REFUNDABLE_PAYMENT_STATUSES
-      .includes(payment.status)
-  ) {
-    throw new AppError(
-      409,
-      'This payment is not refundable',
-      'PAYMENT_NOT_REFUNDABLE',
-    );
+  if (!REFUNDABLE_PAYMENT_STATUSES.includes(payment.status)) {
+    throw new AppError(409, 'This payment is not refundable', 'PAYMENT_NOT_REFUNDABLE');
   }
 
-  if (
-    !payment.bankTransactionId
-  ) {
+  if (!payment.bankTransactionId) {
     throw new AppError(
       409,
       'The payment does not have a validated bank transaction ID',
@@ -311,11 +209,7 @@ export async function createRefundInTransaction(
     );
   }
 
-  const remainingAmount =
-    await getRemainingRefundableAmount(
-      transaction,
-      input.paymentId,
-    );
+  const remainingAmount = await getRemainingRefundableAmount(transaction, input.paymentId);
 
   if (remainingAmount <= 0) {
     throw new AppError(
@@ -325,13 +219,9 @@ export async function createRefundInTransaction(
     );
   }
 
-  const amount =
-    input.amount ??
-    remainingAmount;
+  const amount = input.amount ?? remainingAmount;
 
-  if (
-    amount > remainingAmount
-  ) {
+  if (amount > remainingAmount) {
     throw new AppError(
       409,
       `The maximum available refund is ${remainingAmount.toFixed(2)} ${payment.currency}`,
@@ -341,67 +231,48 @@ export async function createRefundInTransaction(
 
   const now = new Date();
 
-  const refund =
-    await transaction
-      .refundRequest
-      .create({
-        data: {
-          paymentId:
-            input.paymentId,
+  const refund = await transaction.refundRequest.create({
+    data: {
+      paymentId: input.paymentId,
 
-          requestedById:
-            input.requestedById,
+      requestedById: input.requestedById,
 
-          reviewedById:
-            input.reviewedById,
+      reviewedById: input.reviewedById,
 
-          reasonType:
-            input.reasonType,
+      reasonType: input.reasonType,
 
-          status:
-            input.status,
+      status: input.status,
 
-          amount,
-          currency:
-            payment.currency,
+      amount,
+      currency: payment.currency,
 
-          reason:
-            input.reason,
+      reason: input.reason,
 
-          decisionNote:
-            input.decisionNote ??
-            null,
+      decisionNote: input.decisionNote ?? null,
 
-          idempotencyKey:
-            input.idempotencyKey,
+      idempotencyKey: input.idempotencyKey,
 
-          refundTransactionId:
-            generateRefundTransactionId(),
+      refundTransactionId: generateRefundTransactionId(),
 
-          automatic:
-            input.automatic,
+      automatic: input.automatic,
 
-          ...(input.status ===
-          RefundStatus.APPROVED
-            ? {
-                reviewedAt: now,
-              }
-            : {}),
-        },
-      });
+      ...(input.status === RefundStatus.APPROVED
+        ? {
+            reviewedAt: now,
+          }
+        : {}),
+    },
+  });
 
-  await transaction.payment
-    .update({
-      where: {
-        id: input.paymentId,
-      },
+  await transaction.payment.update({
+    where: {
+      id: input.paymentId,
+    },
 
-      data: {
-        status:
-          PaymentStatus
-            .REFUND_PENDING,
-      },
-    });
+    data: {
+      status: PaymentStatus.REFUND_PENDING,
+    },
+  });
 
   return refund;
 }

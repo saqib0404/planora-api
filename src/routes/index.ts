@@ -13,6 +13,7 @@ import { registrationPaymentRouter } from '../modules/payment/registration-payme
 import { adminRefundRouter } from '../modules/refund/admin-refund.route.js';
 import { refundRouter } from '../modules/refund/refund.route.js';
 import { paymentRefundRouter } from '../modules/refund/payment-refund.route.js';
+import { ticketRouter } from '../modules/ticket/ticket.route.js';
 
 export const apiRouter = Router();
 
@@ -38,17 +39,10 @@ apiRouter.use('/payments', paymentRouter);
 
 apiRouter.use('/registrations', registrationPaymentRouter);
 
-apiRouter.use(
-  '/payments',
-  paymentRefundRouter,
-);
+apiRouter.use('/payments', paymentRefundRouter);
 
-apiRouter.use(
-  '/refunds',
-  refundRouter,
-);
+apiRouter.use('/refunds', refundRouter);
 
-apiRouter.use(
-  '/admin/refunds',
-  adminRefundRouter,
-);
+apiRouter.use('/admin/refunds', adminRefundRouter);
+
+apiRouter.use('/tickets', ticketRouter);

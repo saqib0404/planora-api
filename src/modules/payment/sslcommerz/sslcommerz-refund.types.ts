@@ -9,57 +9,31 @@ export interface SslCommerzRefundInitiationInput {
 export interface SslCommerzRefundInitiationResult {
   apiConnection: string;
   status: string;
-  bankTransactionId:
-    | string
-    | null;
+  bankTransactionId: string | null;
 
-  transactionId:
-    | string
-    | null;
+  transactionId: string | null;
 
-  refundReferenceId:
-    | string
-    | null;
+  refundReferenceId: string | null;
 
-  errorReason:
-    | string
-    | null;
+  errorReason: string | null;
 
-  raw: Record<
-    string,
-    unknown
-  >;
+  raw: Record<string, unknown>;
 }
 
 export interface SslCommerzRefundStatusResult {
   apiConnection: string;
   status: string;
-  bankTransactionId:
-    | string
-    | null;
+  bankTransactionId: string | null;
 
-  transactionId:
-    | string
-    | null;
+  transactionId: string | null;
 
-  refundReferenceId:
-    | string
-    | null;
+  refundReferenceId: string | null;
 
-  initiatedOn:
-    | string
-    | null;
+  initiatedOn: string | null;
 
-  refundedOn:
-    | string
-    | null;
+  refundedOn: string | null;
 
-  errorReason:
-    | string
-    | null;
+  errorReason: string | null;
 
-  raw: Record<
-    string,
-    unknown
-  >;
+  raw: Record<string, unknown>;
 }

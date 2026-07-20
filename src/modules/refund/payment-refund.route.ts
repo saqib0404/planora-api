@@ -1,20 +1,10 @@
-import {
-  Router,
-} from 'express';
+import { Router } from 'express';
 
-import {
-  authenticate,
-  requireVerifiedEmail,
-} from '../auth/auth.middleware.js';
-import {
-  createRefund,
-} from './refund.controller.js';
-import {
-  refundRequestRateLimiter,
-} from './refund-rate-limit.middleware.js';
+import { authenticate, requireVerifiedEmail } from '../auth/auth.middleware.js';
+import { createRefund } from './refund.controller.js';
+import { refundRequestRateLimiter } from './refund-rate-limit.middleware.js';
 
-export const paymentRefundRouter =
-  Router();
+export const paymentRefundRouter = Router();
 
 paymentRefundRouter.post(
   '/:paymentId/refunds',

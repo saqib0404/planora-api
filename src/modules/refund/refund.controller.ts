@@ -1,14 +1,7 @@
-import type {
-  Request,
-  RequestHandler,
-} from 'express';
+import type { Request, RequestHandler } from 'express';
 
-import {
-  AppError,
-} from '../../common/errors/app-error.js';
-import {
-  createAuditRequestContext,
-} from '../../common/http/request-context.js';
+import { AppError } from '../../common/errors/app-error.js';
+import { createAuditRequestContext } from '../../common/http/request-context.js';
 import {
   approveRefundRequest,
   getAccessibleRefund,
@@ -27,289 +20,162 @@ import {
   refundListQuerySchema,
   rejectRefundSchema,
 } from './refund.validation.js';
-import {
-  idempotencyKeySchema,
-} from '../payment/payment.validation.js';
+import { idempotencyKeySchema } from '../payment/payment.validation.js';
 
-function requireAuth(
-  request: Request,
-) {
+function requireAuth(request: Request) {
   if (!request.auth) {
-    throw new AppError(
-      401,
-      'Authentication is required',
-      'AUTHENTICATION_REQUIRED',
-    );
+    throw new AppError(401, 'Authentication is required', 'AUTHENTICATION_REQUIRED');
   }
 
   return request.auth;
 }
 
-export const createRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const auth =
-      requireAuth(request);
+export const createRefund: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-    const {
-      paymentId,
-    } =
-      paymentRefundParamSchema
-        .parse(request.params);
+  const { paymentId } = paymentRefundParamSchema.parse(request.params);
 
-    const idempotencyKey =
-      idempotencyKeySchema
-        .parse(
-          request.get(
-            'idempotency-key',
-          ),
-        );
+  const idempotencyKey = idempotencyKeySchema.parse(request.get('idempotency-key'));
 
-    const input =
-      createRefundRequestSchema
-        .parse(request.body);
+  const input = createRefundRequestSchema.parse(request.body);
 
-    const refund =
-      await requestRefund(
-        paymentId,
-        auth.userId,
-        idempotencyKey,
-        input,
+  const refund = await requestRefund(
+    paymentId,
+    auth.userId,
+    idempotencyKey,
+    input,
 
-        createAuditRequestContext(
-          request,
-          auth.userId,
-        ),
-      );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-    response.status(201).json({
-      success: true,
+  response.status(201).json({
+    success: true,
 
-      message:
-        'Refund request submitted successfully',
+    message: 'Refund request submitted successfully',
 
-      data: {
-        refund,
-      },
-    });
-  };
+    data: {
+      refund,
+    },
+  });
+};
 
-export const getRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const auth =
-      requireAuth(request);
+export const getRefund: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-    const {
-      refundId,
-    } =
-      refundIdParamSchema
-        .parse(request.params);
+  const { refundId } = refundIdParamSchema.parse(request.params);
 
-    const refund =
-      await getAccessibleRefund(
-        refundId,
-        auth.userId,
-      );
+  const refund = await getAccessibleRefund(refundId, auth.userId);
 
-    response.status(200).json({
-      success: true,
+  response.status(200).json({
+    success: true,
 
-      data: {
-        refund,
-      },
-    });
-  };
+    data: {
+      refund,
+    },
+  });
+};
 
-export const getMyRefunds:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const auth =
-      requireAuth(request);
+export const getMyRefunds: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-    const query =
-      refundListQuerySchema
-        .parse(request.query);
+  const query = refundListQuerySchema.parse(request.query);
 
-    const result =
-      await listMyRefunds(
-        auth.userId,
-        query,
-      );
+  const result = await listMyRefunds(auth.userId, query);
 
-    response.status(200).json({
-      success: true,
-      data: result,
-    });
-  };
+  response.status(200).json({
+    success: true,
+    data: result,
+  });
+};
 
-export const getAdminRefunds:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const query =
-      refundListQuerySchema
-        .parse(request.query);
+export const getAdminRefunds: RequestHandler = async (request, response) => {
+  const query = refundListQuerySchema.parse(request.query);
 
-    const result =
-      await listAdministrativeRefunds(
-        query,
-      );
+  const result = await listAdministrativeRefunds(query);
 
-    response.status(200).json({
-      success: true,
-      data: result,
-    });
-  };
+  response.status(200).json({
+    success: true,
+    data: result,
+  });
+};
 
-export const approveRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const auth =
-      requireAuth(request);
+export const approveRefund: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-    const {
-      refundId,
-    } =
-      refundIdParamSchema
-        .parse(request.params);
+  const { refundId } = refundIdParamSchema.parse(request.params);
 
-    const input =
-      approveRefundSchema
-        .parse(request.body);
+  const input = approveRefundSchema.parse(request.body);
 
-    const result =
-      await approveRefundRequest(
-        refundId,
-        auth.userId,
-        input,
+  const result = await approveRefundRequest(
+    refundId,
+    auth.userId,
+    input,
 
-        createAuditRequestContext(
-          request,
-          auth.userId,
-        ),
-      );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-    response.status(202).json({
-      success: true,
+  response.status(202).json({
+    success: true,
 
-      message:
-        result.providerInitiated
-          ? 'Refund approved and submitted to SSLCOMMERZ'
-          : 'Refund approved, but provider initiation requires retry',
+    message: result.providerInitiated
+      ? 'Refund approved and submitted to SSLCOMMERZ'
+      : 'Refund approved, but provider initiation requires retry',
 
-      data: result,
-    });
-  };
+    data: result,
+  });
+};
 
-export const rejectRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const auth =
-      requireAuth(request);
+export const rejectRefund: RequestHandler = async (request, response) => {
+  const auth = requireAuth(request);
 
-    const {
-      refundId,
-    } =
-      refundIdParamSchema
-        .parse(request.params);
+  const { refundId } = refundIdParamSchema.parse(request.params);
 
-    const input =
-      rejectRefundSchema
-        .parse(request.body);
+  const input = rejectRefundSchema.parse(request.body);
 
-    const refund =
-      await rejectRefundRequest(
-        refundId,
-        auth.userId,
-        input.reason,
+  const refund = await rejectRefundRequest(
+    refundId,
+    auth.userId,
+    input.reason,
 
-        createAuditRequestContext(
-          request,
-          auth.userId,
-        ),
-      );
+    createAuditRequestContext(request, auth.userId),
+  );
 
-    response.status(200).json({
-      success: true,
-      message:
-        'Refund request rejected',
+  response.status(200).json({
+    success: true,
+    message: 'Refund request rejected',
 
-      data: {
-        refund,
-      },
-    });
-  };
+    data: {
+      refund,
+    },
+  });
+};
 
-export const initiateRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const {
-      refundId,
-    } =
-      refundIdParamSchema
-        .parse(request.params);
+export const initiateRefund: RequestHandler = async (request, response) => {
+  const { refundId } = refundIdParamSchema.parse(request.params);
 
-    const refund =
-      await initiateApprovedRefund(
-        refundId,
-      );
+  const refund = await initiateApprovedRefund(refundId);
 
-    response.status(202).json({
-      success: true,
+  response.status(202).json({
+    success: true,
 
-      message:
-        'Refund initiation completed',
+    message: 'Refund initiation completed',
 
-      data: {
-        refund,
-      },
-    });
-  };
+    data: {
+      refund,
+    },
+  });
+};
 
-export const reconcileRefund:
-  RequestHandler =
-  async (
-    request,
-    response,
-  ) => {
-    const {
-      refundId,
-    } =
-      refundIdParamSchema
-        .parse(request.params);
+export const reconcileRefund: RequestHandler = async (request, response) => {
+  const { refundId } = refundIdParamSchema.parse(request.params);
 
-    const result =
-      await reconcileRefundRequest(
-        refundId,
-      );
+  const result = await reconcileRefundRequest(refundId);
 
-    response.status(200).json({
-      success: true,
+  response.status(200).json({
+    success: true,
 
-      message:
-        'Refund reconciliation completed',
+    message: 'Refund reconciliation completed',
 
-      data: result,
-    });
-  };
+    data: result,
+  });
+};

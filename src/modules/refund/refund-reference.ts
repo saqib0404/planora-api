@@ -1,17 +1,9 @@
-import {
-  randomBytes,
-} from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
-export function generateRefundTransactionId():
-string {
-  const timestamp =
-    Date.now().toString(36);
+export function generateRefundTransactionId(): string {
+  const timestamp = Date.now().toString(36);
 
-  const randomPart =
-    randomBytes(6)
-      .toString('hex')
-      .toUpperCase();
+  const randomPart = randomBytes(6).toString('hex').toUpperCase();
 
-  return `RFN${timestamp}${randomPart}`
-    .slice(0, 30);
+  return `RFN${timestamp}${randomPart}`.slice(0, 30);
 }

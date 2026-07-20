@@ -9,6 +9,7 @@ import {
   RefundStatus,
   RegistrationSource,
   RegistrationStatus,
+  TicketInvalidationReason,
 } from '../../generated/prisma/client.js';
 
 import { AppError } from '../../common/errors/app-error.js';
@@ -38,6 +39,10 @@ import type {
 import { generateRegistrationCode } from './registration-code.js';
 import { createRefundInTransaction } from '../refund/refund-policy.service.js';
 import { initiateApprovedRefund } from '../refund/refund.service.js';
+import {
+  invalidateTicketInTransaction,
+  issueTicketInTransaction,
+} from '../ticket/ticket-issuance.service.js';
 
 function createAuditFields(context: AuditRequestContext) {
   return {
@@ -45,20 +50,20 @@ function createAuditFields(context: AuditRequestContext) {
 
     ...(context.requestId
       ? {
-        requestId: context.requestId,
-      }
+          requestId: context.requestId,
+        }
       : {}),
 
     ...(context.ipAddress
       ? {
-        ipAddress: context.ipAddress,
-      }
+          ipAddress: context.ipAddress,
+        }
       : {}),
 
     ...(context.userAgent
       ? {
-        userAgent: context.userAgent,
-      }
+          userAgent: context.userAgent,
+        }
       : {}),
   };
 }
@@ -250,25 +255,30 @@ export async function registerForEvent(
 
       const registration = existingRegistration
         ? await transaction.eventRegistration.update({
-          where: {
-            id: existingRegistration.id,
-          },
+            where: {
+              id: existingRegistration.id,
+            },
 
-          data: resetData,
+            data: resetData,
 
-          select: attendeeRegistrationSelect,
-        })
+            select: attendeeRegistrationSelect,
+          })
         : await transaction.eventRegistration.create({
-          data: {
-            registrationCode: generateRegistrationCode(),
+            data: {
+              registrationCode: generateRegistrationCode(),
 
-            eventId,
-            userId,
-            ...resetData,
-          },
+              eventId,
+              userId,
+              ...resetData,
+            },
 
-          select: attendeeRegistrationSelect,
-        });
+            select: attendeeRegistrationSelect,
+          });
+
+      // 23.1 Self Registration Ticket Issuance
+      if (registration.status === RegistrationStatus.APPROVED) {
+        await issueTicketInTransaction(transaction, registration.id, userId);
+      }
 
       await createInAppNotification(transaction, {
         userId: event.organizerId,
@@ -364,22 +374,22 @@ export async function listMyRegistrations(userId: string, input: AttendeeRegistr
 
     ...(input.status
       ? {
-        status: input.status,
-      }
+          status: input.status,
+        }
       : {}),
 
     ...(input.upcoming !== undefined
       ? {
-        event: {
-          startAt: input.upcoming
-            ? {
-              gt: new Date(),
-            }
-            : {
-              lte: new Date(),
-            },
-        },
-      }
+          event: {
+            startAt: input.upcoming
+              ? {
+                  gt: new Date(),
+                }
+              : {
+                  lte: new Date(),
+                },
+          },
+        }
       : {}),
   };
 
@@ -421,7 +431,6 @@ export async function cancelMyRegistration(
       id: registrationId,
       userId,
     },
-
     select: {
       eventId: true,
     },
@@ -440,7 +449,6 @@ export async function cancelMyRegistration(
           id: registrationId,
           userId,
         },
-
         include: {
           event: {
             select: {
@@ -458,19 +466,13 @@ export async function cancelMyRegistration(
           payments: {
             where: {
               status: {
-                in: [
-                  PaymentStatus.VALIDATED,
-                  PaymentStatus.PARTIALLY_REFUNDED,
-                ],
+                in: [PaymentStatus.VALIDATED, PaymentStatus.PARTIALLY_REFUNDED],
               },
             },
-
             orderBy: {
               validatedAt: 'desc',
             },
-
             take: 1,
-
             select: {
               id: true,
             },
@@ -495,53 +497,46 @@ export async function cancelMyRegistration(
       }
 
       const releasedSeat = registrationConsumesSeat(registration.status);
-
       const wasWaitlisted = registration.status === RegistrationStatus.WAITLISTED;
 
       const updated = await transaction.eventRegistration.update({
         where: {
           id: registration.id,
         },
-
         data: {
           status: RegistrationStatus.CANCELLED,
-
           waitlistPosition: null,
-
           paymentExpiresAt: null,
-
           cancelledAt: new Date(),
-
           cancellationReason: reason,
         },
-
         select: attendeeRegistrationSelect,
       });
+
+      // --- New Ticket Invalidation Update Added Here ---
+      await invalidateTicketInTransaction(
+        transaction,
+        registration.id,
+        TicketInvalidationReason.REGISTRATION_CANCELLED,
+        userId,
+        reason,
+      );
+      // -------------------------------------------------
 
       const refundablePayment = registration.payments[0];
       let refundRequestId: string | null = null;
 
       if (refundablePayment) {
-        const refund = await createRefundInTransaction(
-          transaction,
-          {
-            paymentId: refundablePayment.id,
-
-            requestedById: userId,
-
-            reviewedById: null,
-
-            reasonType: RefundReasonType.ATTENDEE_CANCELLATION,
-
-            status: RefundStatus.REQUESTED,
-
-            reason,
-
-            idempotencyKey: `registration-cancelled:${registration.id}`,
-
-            automatic: true,
-          },
-        );
+        const refund = await createRefundInTransaction(transaction, {
+          paymentId: refundablePayment.id,
+          requestedById: userId,
+          reviewedById: null,
+          reasonType: RefundReasonType.ATTENDEE_CANCELLATION,
+          status: RefundStatus.REQUESTED,
+          reason,
+          idempotencyKey: `registration-cancelled:${registration.id}`,
+          automatic: true,
+        });
 
         refundRequestId = refund.id;
       }
@@ -558,18 +553,12 @@ export async function cancelMyRegistration(
 
       await createInAppNotification(transaction, {
         userId: registration.event.organizerId,
-
         type: NotificationType.SYSTEM,
-
         title: 'Registration cancelled',
-
         body: `A participant cancelled their registration for ${registration.event.title}.`,
-
         data: {
           eventId: registration.event.id,
-
           registrationId: registration.id,
-
           promotedRegistrations,
         },
       });
@@ -577,20 +566,13 @@ export async function cancelMyRegistration(
       await transaction.auditLog.create({
         data: {
           ...createAuditFields(context),
-
           action: 'EVENT_REGISTRATION_CANCELLED',
-
           entityType: 'EventRegistration',
-
           entityId: registration.id,
-
           metadata: {
             previousStatus: registration.status,
-
             reason,
-
             promotedRegistrations,
-            
             refundRequestId,
           },
         },
@@ -621,63 +603,63 @@ export async function listEventRegistrations(
 
     ...(input.status
       ? {
-        status: input.status,
-      }
+          status: input.status,
+        }
       : {}),
 
     ...(input.source
       ? {
-        source: input.source,
-      }
+          source: input.source,
+        }
       : {}),
 
     ...(input.q
       ? {
-        OR: [
-          {
-            registrationCode: {
-              contains: input.q,
-
-              mode: 'insensitive',
-            },
-          },
-          {
-            user: {
-              email: {
+          OR: [
+            {
+              registrationCode: {
                 contains: input.q,
 
                 mode: 'insensitive',
               },
             },
-          },
-          {
-            user: {
-              profile: {
-                is: {
-                  displayName: {
-                    contains: input.q,
+            {
+              user: {
+                email: {
+                  contains: input.q,
 
-                    mode: 'insensitive',
+                  mode: 'insensitive',
+                },
+              },
+            },
+            {
+              user: {
+                profile: {
+                  is: {
+                    displayName: {
+                      contains: input.q,
+
+                      mode: 'insensitive',
+                    },
                   },
                 },
               },
             },
-          },
-          {
-            user: {
-              profile: {
-                is: {
-                  username: {
-                    contains: input.q,
+            {
+              user: {
+                profile: {
+                  is: {
+                    username: {
+                      contains: input.q,
 
-                    mode: 'insensitive',
+                      mode: 'insensitive',
+                    },
                   },
                 },
               },
             },
-          },
-        ],
-      }
+          ],
+        }
       : {}),
   };
 
@@ -825,6 +807,11 @@ export async function approveRegistration(
         select: organizerRegistrationSelect,
       });
 
+      // 23.2 Organizer Approval Ticket Issuance
+      if (nextStatus === RegistrationStatus.APPROVED) {
+        await issueTicketInTransaction(transaction, registration.id, reviewerId);
+      }
+
       await createInAppNotification(transaction, {
         userId: registration.userId,
 
@@ -917,10 +904,7 @@ export async function rejectRegistration(
           payments: {
             where: {
               status: {
-                in: [
-                  PaymentStatus.VALIDATED,
-                  PaymentStatus.PARTIALLY_REFUNDED,
-                ],
+                in: [PaymentStatus.VALIDATED, PaymentStatus.PARTIALLY_REFUNDED],
               },
             },
             orderBy: {
@@ -999,20 +983,17 @@ export async function rejectRegistration(
       let refundRequestId: string | null = null;
 
       if (refundablePayment) {
-        const refund = await createRefundInTransaction(
-          transaction,
-          {
-            paymentId: refundablePayment.id,
-            requestedById: reviewerId,
-            reviewedById: reviewerId,
-            reasonType: RefundReasonType.REGISTRATION_REJECTED,
-            status: RefundStatus.APPROVED,
-            reason: `Paid registration rejected: ${reason}`,
-            decisionNote: reason,
-            idempotencyKey: `registration-rejected:${registration.id}`,
-            automatic: true,
-          },
-        );
+        const refund = await createRefundInTransaction(transaction, {
+          paymentId: refundablePayment.id,
+          requestedById: reviewerId,
+          reviewedById: reviewerId,
+          reasonType: RefundReasonType.REGISTRATION_REJECTED,
+          status: RefundStatus.APPROVED,
+          reason: `Paid registration rejected: ${reason}`,
+          decisionNote: reason,
+          idempotencyKey: `registration-rejected:${registration.id}`,
+          automatic: true,
+        });
         refundRequestId = refund.id;
       }
 
@@ -1030,9 +1011,7 @@ export async function rejectRegistration(
   let refund = null;
   if (transactionResult.refundRequestId) {
     try {
-      refund = await initiateApprovedRefund(
-        transactionResult.refundRequestId,
-      );
+      refund = await initiateApprovedRefund(transactionResult.refundRequestId);
     } catch {
       refund = await prisma.refundRequest.findUnique({
         where: {
@@ -1066,7 +1045,6 @@ export async function banRegistration(
           id: registrationId,
           eventId,
         },
-
         include: {
           event: {
             select: {
@@ -1077,7 +1055,6 @@ export async function banRegistration(
               pricingType: true,
               capacity: true,
               waitlistEnabled: true,
-
               startAt: true,
             },
           },
@@ -1093,30 +1070,32 @@ export async function banRegistration(
       }
 
       const releasedSeat = registrationConsumesSeat(registration.status);
-
       const wasWaitlisted = registration.status === RegistrationStatus.WAITLISTED;
 
       const updated = await transaction.eventRegistration.update({
         where: {
           id: registration.id,
         },
-
         data: {
           status: RegistrationStatus.BANNED,
-
           waitlistPosition: null,
-
           paymentExpiresAt: null,
-
           bannedAt: new Date(),
-
           bannedById: moderatorId,
-
           banReason: reason,
         },
-
         select: organizerRegistrationSelect,
       });
+
+      // --- New Ticket Invalidation Update Added Here ---
+      await invalidateTicketInTransaction(
+        transaction,
+        registration.id,
+        TicketInvalidationReason.REGISTRATION_BANNED,
+        moderatorId,
+        reason,
+      );
+      // -------------------------------------------------
 
       if (wasWaitlisted) {
         await normalizeWaitlistPositions(transaction, eventId);
@@ -1130,13 +1109,9 @@ export async function banRegistration(
 
       await createInAppNotification(transaction, {
         userId: registration.userId,
-
         type: NotificationType.SYSTEM,
-
         title: 'Event registration restricted',
-
         body: `Your access to ${registration.event.title} has been restricted by the event team.`,
-
         data: {
           eventId,
           registrationId: registration.id,
@@ -1146,18 +1121,12 @@ export async function banRegistration(
       await transaction.auditLog.create({
         data: {
           ...createAuditFields(context),
-
           action: 'EVENT_REGISTRATION_BANNED',
-
           entityType: 'EventRegistration',
-
           entityId: registration.id,
-
           metadata: {
             previousStatus: registration.status,
-
             reason,
-
             promotedRegistrations,
           },
         },
