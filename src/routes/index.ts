@@ -6,6 +6,13 @@ import {
   authRouter,
 } from '../modules/auth/auth.route.js';
 import {
+  adminCategoryRouter,
+  categoryRouter,
+} from '../modules/category/category.route.js';
+import {
+  eventRouter,
+} from '../modules/event/event.route.js';
+import {
   healthRouter,
 } from '../modules/health/health.route.js';
 import {
@@ -34,6 +41,21 @@ apiRouter.use(
 );
 
 apiRouter.use(
+  '/categories',
+  categoryRouter,
+);
+
+apiRouter.use(
+  '/events',
+  eventRouter,
+);
+
+apiRouter.use(
   '/admin/users',
   adminUserRouter,
+);
+
+apiRouter.use(
+  '/admin/categories',
+  adminCategoryRouter,
 );

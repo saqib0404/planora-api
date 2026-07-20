@@ -1,0 +1,79 @@
+import {
+    Router,
+} from 'express';
+
+import {
+    authenticate,
+    requireVerifiedEmail,
+} from '../auth/auth.middleware.js';
+import {
+    cancelEvent,
+    createNewEvent,
+    deleteDraftEvent,
+    exploreEvents,
+    getMyEvent,
+    getMyEvents,
+    getPublicEvent,
+    publishEvent,
+    updateEvent,
+} from './event.controller.js';
+
+export const eventRouter =
+    Router();
+
+eventRouter.get(
+    '/',
+    exploreEvents,
+);
+
+eventRouter.get(
+    '/mine',
+    authenticate,
+    getMyEvents,
+);
+
+eventRouter.get(
+    '/mine/:eventId',
+    authenticate,
+    getMyEvent,
+);
+
+eventRouter.post(
+    '/',
+    authenticate,
+    requireVerifiedEmail,
+    createNewEvent,
+);
+
+eventRouter.patch(
+    '/:eventId',
+    authenticate,
+    requireVerifiedEmail,
+    updateEvent,
+);
+
+eventRouter.post(
+    '/:eventId/publish',
+    authenticate,
+    requireVerifiedEmail,
+    publishEvent,
+);
+
+eventRouter.post(
+    '/:eventId/cancel',
+    authenticate,
+    requireVerifiedEmail,
+    cancelEvent,
+);
+
+eventRouter.delete(
+    '/:eventId',
+    authenticate,
+    requireVerifiedEmail,
+    deleteDraftEvent,
+);
+
+eventRouter.get(
+    '/:slug',
+    getPublicEvent,
+);
