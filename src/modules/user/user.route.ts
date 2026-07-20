@@ -12,6 +12,7 @@ import {
 } from './user.controller.js';
 import { getMyBookmarks } from '../event/bookmark/event-bookmark.controller.js';
 import { getCurrentUserRegistrations } from '../registration/registration.controller.js';
+import { getMyInvitations } from '../invitation/invitation.controller.js';
 
 export const userRouter = Router();
 
@@ -37,10 +38,8 @@ userRouter.delete('/me/avatar', authenticate, deleteCurrentAvatar);
 
 userRouter.get('/me/bookmarks', authenticate, getMyBookmarks);
 
-userRouter.get(
-  '/me/registrations',
-  authenticate,
-  getCurrentUserRegistrations,
-);
+userRouter.get('/me/registrations', authenticate, getCurrentUserRegistrations);
+
+userRouter.get('/me/invitations', authenticate, getMyInvitations);
 
 userRouter.get('/:username', getPublicProfile);

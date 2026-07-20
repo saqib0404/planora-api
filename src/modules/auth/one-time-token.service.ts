@@ -44,3 +44,17 @@ export function parseOneTimeToken(token: string): ParsedOneTimeToken | null {
 export function verifyOneTimeTokenSecret(secret: string, storedHash: string): boolean {
   return verifyOpaqueToken(secret, storedHash);
 }
+
+export function createOneTimeTokenForId(id: string, ttlMilliseconds: number): OneTimeTokenMaterial {
+  const secret = generateOpaqueToken(ONE_TIME_TOKEN_BYTES);
+
+  return {
+    id,
+
+    token: createCompositeTokenValue(id, secret),
+
+    tokenHash: hashOpaqueToken(secret),
+
+    expiresAt: new Date(Date.now() + ttlMilliseconds),
+  };
+}

@@ -20,7 +20,10 @@ import {
   type PublicEventQuery,
   type UpdateEventInput,
 } from './event.validation.js';
-import { assertEventCapacityCanBeChanged, promoteWaitlistForEvent } from '../registration/registration-capacity.service.js';
+import {
+  assertEventCapacityCanBeChanged,
+  promoteWaitlistForEvent,
+} from '../registration/registration-capacity.service.js';
 
 function createAuditFields(context: AuditRequestContext) {
   return {
@@ -28,20 +31,20 @@ function createAuditFields(context: AuditRequestContext) {
 
     ...(context.requestId
       ? {
-        requestId: context.requestId,
-      }
+          requestId: context.requestId,
+        }
       : {}),
 
     ...(context.ipAddress
       ? {
-        ipAddress: context.ipAddress,
-      }
+          ipAddress: context.ipAddress,
+        }
       : {}),
 
     ...(context.userAgent
       ? {
-        userAgent: context.userAgent,
-      }
+          userAgent: context.userAgent,
+        }
       : {}),
   };
 }
@@ -352,14 +355,8 @@ export async function updateOwnedEvent(
 
   const merged = createMergedEventState(current, input);
 
-  if (
-    merged.capacity !==
-    current.capacity
-  ) {
-    await assertEventCapacityCanBeChanged(
-      eventId,
-      merged.capacity,
-    );
+  if (merged.capacity !== current.capacity) {
+    await assertEventCapacityCanBeChanged(eventId, merged.capacity);
   }
 
   requireFutureStart(merged.startAt);
@@ -498,14 +495,8 @@ export async function updateOwnedEvent(
     return event;
   });
 
-  if (
-    merged.capacity !==
-    current.capacity &&
-    merged.waitlistEnabled
-  ) {
-    await promoteWaitlistForEvent(
-      eventId,
-    );
+  if (merged.capacity !== current.capacity && merged.waitlistEnabled) {
+    await promoteWaitlistForEvent(eventId);
   }
 
   return updatedEvent;
@@ -818,29 +809,29 @@ export async function listOwnedEvents(organizerId: string, input: OwnerEventQuer
 
     ...(input.status
       ? {
-        status: input.status,
-      }
+          status: input.status,
+        }
       : {}),
 
     ...(input.q
       ? {
-        OR: [
-          {
-            title: {
-              contains: input.q,
+          OR: [
+            {
+              title: {
+                contains: input.q,
 
-              mode: 'insensitive',
+                mode: 'insensitive',
+              },
             },
-          },
-          {
-            summary: {
-              contains: input.q,
+            {
+              summary: {
+                contains: input.q,
 
-              mode: 'insensitive',
+                mode: 'insensitive',
+              },
             },
-          },
-        ],
-      }
+          ],
+        }
       : {}),
   };
 
@@ -886,102 +877,102 @@ export async function listPublicEvents(input: PublicEventQuery) {
 
       ...(input.startTo
         ? {
-          lte: input.startTo,
-        }
+            lte: input.startTo,
+          }
         : {}),
     },
 
     ...(input.q
       ? {
-        OR: [
-          {
-            title: {
-              contains: input.q,
+          OR: [
+            {
+              title: {
+                contains: input.q,
 
-              mode: 'insensitive',
+                mode: 'insensitive',
+              },
             },
-          },
-          {
-            summary: {
-              contains: input.q,
+            {
+              summary: {
+                contains: input.q,
 
-              mode: 'insensitive',
+                mode: 'insensitive',
+              },
             },
-          },
-          {
-            description: {
-              contains: input.q,
+            {
+              description: {
+                contains: input.q,
 
-              mode: 'insensitive',
+                mode: 'insensitive',
+              },
             },
-          },
-          {
-            organizer: {
-              profile: {
-                is: {
-                  displayName: {
-                    contains: input.q,
+            {
+              organizer: {
+                profile: {
+                  is: {
+                    displayName: {
+                      contains: input.q,
 
-                    mode: 'insensitive',
+                      mode: 'insensitive',
+                    },
                   },
                 },
               },
             },
-          },
-        ],
-      }
+          ],
+        }
       : {}),
 
     ...(input.category
       ? {
-        category: {
-          is: {
-            slug: input.category,
+          category: {
+            is: {
+              slug: input.category,
 
-            isActive: true,
+              isActive: true,
+            },
           },
-        },
-      }
+        }
       : {}),
 
     ...(input.format
       ? {
-        format: input.format,
-      }
+          format: input.format,
+        }
       : {}),
 
     ...(input.pricingType
       ? {
-        pricingType: input.pricingType,
-      }
+          pricingType: input.pricingType,
+        }
       : {}),
 
     ...(input.city
       ? {
-        city: {
-          contains: input.city,
+          city: {
+            contains: input.city,
 
-          mode: 'insensitive',
-        },
-      }
+            mode: 'insensitive',
+          },
+        }
       : {}),
 
     ...(input.feeMin !== undefined || input.feeMax !== undefined
       ? {
-        fee: {
-          ...(input.feeMin !== undefined
-            ? {
-              gte: input.feeMin,
-            }
-            : {}),
+          fee: {
+            ...(input.feeMin !== undefined
+              ? {
+                  gte: input.feeMin,
+                }
+              : {}),
 
-          ...(input.feeMax !== undefined
-            ? {
-              lte: input.feeMax,
-            }
-            : {}),
-        },
-      }
+            ...(input.feeMax !== undefined
+              ? {
+                  lte: input.feeMax,
+                }
+              : {}),
+          },
+        }
       : {}),
   };
 
@@ -1059,32 +1050,32 @@ export async function getPublicEventBySlug(slug: string) {
 
   const relatedEvents = event.category
     ? await prisma.event.findMany({
-      where: {
-        id: {
-          not: event.id,
+        where: {
+          id: {
+            not: event.id,
+          },
+
+          categoryId: event.category.id,
+
+          status: EventStatus.PUBLISHED,
+
+          visibility: EventVisibility.PUBLIC,
+
+          deletedAt: null,
+
+          startAt: {
+            gt: new Date(),
+          },
         },
 
-        categoryId: event.category.id,
-
-        status: EventStatus.PUBLISHED,
-
-        visibility: EventVisibility.PUBLIC,
-
-        deletedAt: null,
-
-        startAt: {
-          gt: new Date(),
+        orderBy: {
+          startAt: 'asc',
         },
-      },
 
-      orderBy: {
-        startAt: 'asc',
-      },
+        take: 4,
 
-      take: 4,
-
-      select: eventCardSelect,
-    })
+        select: eventCardSelect,
+      })
     : [];
 
   const approvedParticipants = event._count.registrations;
