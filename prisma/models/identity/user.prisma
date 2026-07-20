@@ -47,6 +47,10 @@ model User {
   checkInScansAsAttendee CheckInScan[] @relation("CheckInScanAttendee")
   checkInScansPerformed  CheckInScan[] @relation("CheckInScanScanner")
 
+  reviewsWritten Review[] @relation("ReviewAuthor")
+
+  reviewsModerated Review[] @relation("ReviewModerator")
+
   auditLogs AuditLog[]
 
   @@index([role, status])

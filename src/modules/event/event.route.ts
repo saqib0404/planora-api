@@ -16,6 +16,7 @@ import { eventOperationsRouter } from './event-operations.route.js';
 import { eventRegistrationRouter } from '../registration/event-registration.route.js';
 import { eventInvitationRouter } from '../invitation/event-invitation.route.js';
 import { eventCheckInRouter } from '../check-in/event-check-in.route.js';
+import { eventReviewRouter } from '../review/event-review.route.js';
 
 export const eventRouter = Router();
 
@@ -44,5 +45,7 @@ eventRouter.use(eventRegistrationRouter);
 eventRouter.use(eventInvitationRouter);
 
 eventRouter.use(eventCheckInRouter);
+
+eventRouter.use(eventReviewRouter);
 
 eventRouter.get('/:slug', getPublicEvent);

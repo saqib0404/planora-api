@@ -137,6 +137,8 @@ const envSchema = z
     TICKET_QR_WIDTH: z.coerce.number().int().min(256).max(1024).default(512),
 
     TICKET_CLEANUP_BATCH_SIZE: z.coerce.number().int().min(10).max(5000).default(500),
+
+    REVIEW_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   })
   .superRefine((value, context) => {
     if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {

@@ -19,6 +19,26 @@ function readBearerToken(authorizationHeader: string | undefined): string | null
   return token;
 }
 
+export const requireModeratorOrAdministrator: RequestHandler = (request, _response, next) => {
+  try {
+    if (!request.auth) {
+      throw new AppError(401, 'Authentication is required', 'AUTHENTICATION_REQUIRED');
+    }
+
+    if (request.auth.role !== UserRole.MODERATOR && request.auth.role !== UserRole.ADMIN) {
+      throw new AppError(
+        403,
+        'Moderator or administrator access is required',
+        'MODERATION_PERMISSION_REQUIRED',
+      );
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const authenticate: RequestHandler = async (request, _response, next) => {
   const accessToken = readBearerToken(request.get('authorization'));
 

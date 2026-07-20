@@ -31,7 +31,8 @@
     "refund:process": "tsx src/scripts/process-approved-refunds.ts",
     "refund:reconcile": "tsx src/scripts/reconcile-refunds.ts",
     "ticket:backfill": "tsx src/scripts/backfill-tickets.ts",
-    "ticket:expire": "tsx src/scripts/expire-tickets.ts"
+    "ticket:expire": "tsx src/scripts/expire-tickets.ts",
+    "review:backfill": "tsx src/scripts/backfill-review-aggregates.ts"
   },
   "keywords": [],
   "author": "",

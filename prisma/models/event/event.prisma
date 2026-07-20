@@ -36,11 +36,14 @@ model Event {
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
   deletedAt            DateTime?
+  averageRating        Decimal         @default(0) @db.Decimal(3, 2)
+  reviewCount          Int             @default(0)
 
   organizer User @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
 
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  reviews       Review[]
   accessDetail  EventAccessDetail?
   media         EventMedia[]
   staff         EventStaff[]

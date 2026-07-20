@@ -1,9 +1,3 @@
-enum ReviewStatus {
-  PUBLISHED
-  HIDDEN
-  REMOVED
-}
-
 enum NotificationType {
   INVITATION_RECEIVED
   REGISTRATION_SUBMITTED

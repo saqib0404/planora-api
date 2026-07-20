@@ -15,6 +15,7 @@ import { getCurrentUserRegistrations } from '../registration/registration.contro
 import { getMyInvitations } from '../invitation/invitation.controller.js';
 import { getMyRefunds } from '../refund/refund.controller.js';
 import { getCurrentUserTickets } from '../ticket/ticket.controller.js';
+import { getMyReviews } from '../review/review.controller.js';
 
 export const userRouter = Router();
 
@@ -47,5 +48,7 @@ userRouter.get('/me/invitations', authenticate, getMyInvitations);
 userRouter.get('/me/refunds', authenticate, requireVerifiedEmail, getMyRefunds);
 
 userRouter.get('/me/tickets', authenticate, requireVerifiedEmail, getCurrentUserTickets);
+
+userRouter.get('/me/reviews', authenticate, requireVerifiedEmail, getMyReviews);
 
 userRouter.get('/:username', getPublicProfile);
