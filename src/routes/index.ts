@@ -16,6 +16,9 @@ import { paymentRefundRouter } from '../modules/refund/payment-refund.route.js';
 import { ticketRouter } from '../modules/ticket/ticket.route.js';
 import { reviewRouter } from '../modules/review/review.route.js';
 import { adminReviewRouter } from '../modules/review/admin-review.route.js';
+import { adminAuditRouter } from '../modules/audit/admin-audit.route.js';
+import { moderationRouter } from '../modules/moderation/moderation.route.js';
+import { reportRouter } from '../modules/moderation/report.route.js';
 
 export const apiRouter = Router();
 
@@ -52,3 +55,9 @@ apiRouter.use('/tickets', ticketRouter);
 apiRouter.use('/reviews', reviewRouter);
 
 apiRouter.use('/admin/reviews', adminReviewRouter);
+
+apiRouter.use('/reports', reportRouter);
+
+apiRouter.use('/moderation', moderationRouter);
+
+apiRouter.use('/admin/audit-logs', adminAuditRouter);

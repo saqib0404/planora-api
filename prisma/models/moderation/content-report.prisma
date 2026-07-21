@@ -1,0 +1,44 @@
+model ContentReport {
+  id               String                @id @default(uuid()) @db.Uuid
+  reporterId       String                @db.Uuid
+  targetType       ReportTargetType
+  eventId          String?               @db.Uuid
+  reviewId         String?               @db.Uuid
+  reportedUserId   String?               @db.Uuid
+  reasonCategory   ReportReasonCategory
+  description      String                @db.VarChar(2000)
+  status           ReportStatus          @default(OPEN)
+  activeKey        String?               @unique @db.Char(64)
+  targetSnapshot   Json
+  assignedToId     String?               @db.Uuid
+  assignedAt       DateTime?
+  resolvedById     String?               @db.Uuid
+  resolutionAction ModerationActionType?
+  resolutionNote   String?               @db.VarChar(2000)
+  resolvedAt       DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  reporter User @relation("ReportsSubmitted", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  review Review? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  reportedUser User? @relation("ReportsAgainstUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+
+  assignedTo User? @relation("ReportsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  resolvedBy User? @relation("ReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  moderationActions ModerationAction[]
+
+  @@index([status, createdAt])
+  @@index([targetType, status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([assignedToId, status])
+  @@index([eventId, status])
+  @@index([reviewId, status])
+  @@index([reportedUserId, status])
+  @@map("content_reports")
+}

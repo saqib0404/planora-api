@@ -21,6 +21,9 @@ model Review {
 
   moderatedBy User? @relation("ReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
 
+  reports           ContentReport[]
+  moderationActions ModerationAction[]
+
   @@unique([eventId, userId])
   @@index([eventId, status, createdAt])
   @@index([eventId, rating, status])

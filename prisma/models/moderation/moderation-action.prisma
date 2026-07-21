@@ -1,0 +1,31 @@
+model ModerationAction {
+  id           String               @id @default(uuid()) @db.Uuid
+  reportId     String?              @db.Uuid
+  moderatorId  String               @db.Uuid
+  actionType   ModerationActionType
+  targetType   ReportTargetType
+  eventId      String?              @db.Uuid
+  reviewId     String?              @db.Uuid
+  targetUserId String?              @db.Uuid
+  reason       String               @db.VarChar(2000)
+  metadata     Json?
+  createdAt    DateTime             @default(now())
+
+  report ContentReport? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  moderator User @relation("ModerationActionsPerformed", fields: [moderatorId], references: [id], onDelete: Restrict)
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  review Review? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  targetUser User? @relation("ModerationActionsAgainstUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+  @@index([moderatorId, createdAt])
+  @@index([actionType, createdAt])
+  @@index([eventId, createdAt])
+  @@index([reviewId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@map("moderation_actions")
+}

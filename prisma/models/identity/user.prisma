@@ -1,14 +1,17 @@
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  email           String     @unique @db.VarChar(320)
-  passwordHash    String?    @db.VarChar(255)
-  role            UserRole   @default(USER)
-  status          UserStatus @default(ACTIVE)
-  emailVerifiedAt DateTime?
-  lastLoginAt     DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  deletedAt       DateTime?
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String     @unique @db.VarChar(320)
+  passwordHash     String?    @db.VarChar(255)
+  role             UserRole   @default(USER)
+  status           UserStatus @default(ACTIVE)
+  emailVerifiedAt  DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
+  suspendedAt      DateTime?
+  suspendedById    String?    @db.Uuid
+  suspensionReason String?    @db.VarChar(2000)
 
   profile                UserProfile?
   notificationPreference NotificationPreference?
@@ -50,6 +53,24 @@ model User {
   reviewsWritten Review[] @relation("ReviewAuthor")
 
   reviewsModerated Review[] @relation("ReviewModerator")
+
+  suspendedBy User? @relation("UsersSuspendedBy", fields: [suspendedById], references: [id], onDelete: SetNull)
+
+  usersSuspended User[] @relation("UsersSuspendedBy")
+
+  reportsSubmitted ContentReport[] @relation("ReportsSubmitted")
+
+  reportsAgainstUser ContentReport[] @relation("ReportsAgainstUser")
+
+  reportsAssigned ContentReport[] @relation("ReportsAssigned")
+
+  reportsResolved ContentReport[] @relation("ReportsResolved")
+
+  moderationActionsPerformed ModerationAction[] @relation("ModerationActionsPerformed")
+
+  moderationActionsReceived ModerationAction[] @relation("ModerationActionsAgainstUser")
+
+  eventsSuspended Event[] @relation("EventsSuspendedBy")
 
   auditLogs AuditLog[]
 

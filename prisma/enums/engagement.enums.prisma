@@ -22,10 +22,3 @@ enum ReportReason {
   INAPPROPRIATE_CONTENT
   OTHER
 }
-
-enum ReportStatus {
-  OPEN
-  UNDER_REVIEW
-  RESOLVED
-  DISMISSED
-}

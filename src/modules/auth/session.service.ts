@@ -16,6 +16,27 @@ import {
   verifyOpaqueToken,
 } from './token.service.js';
 
+export async function revokeAllUserSessionsInTransaction(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  reason: string,
+): Promise<number> {
+  const result = await transaction.refreshSession.updateMany({
+    where: {
+      userId,
+      revokedAt: null,
+    },
+
+    data: {
+      revokedAt: new Date(),
+
+      revocationReason: reason,
+    },
+  });
+
+  return result.count;
+}
+
 export interface CreatedRefreshSession {
   sessionId: string;
   familyId: string;

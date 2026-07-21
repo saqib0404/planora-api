@@ -43,17 +43,26 @@ model Event {
 
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  reviews       Review[]
-  accessDetail  EventAccessDetail?
-  media         EventMedia[]
-  staff         EventStaff[]
-  checklist     EventChecklistItem[]
-  bookmarks     EventBookmark[]
-  registrations EventRegistration[]
-  invitations   EventInvitation[]
-  reports       EventReport[]
-  checkIns      CheckInRecord[]
-  checkInScans  CheckInScan[]
+  moderationStatus EventModerationStatus @default(ACTIVE)
+  suspendedAt      DateTime?
+  suspendedById    String?               @db.Uuid
+  suspensionReason String?               @db.VarChar(2000)
+
+  suspendedBy User? @relation("EventsSuspendedBy", fields: [suspendedById], references: [id], onDelete: SetNull)
+
+  contentReports    ContentReport[]
+  moderationActions ModerationAction[]
+  reviews           Review[]
+  accessDetail      EventAccessDetail?
+  media             EventMedia[]
+  staff             EventStaff[]
+  checklist         EventChecklistItem[]
+  bookmarks         EventBookmark[]
+  registrations     EventRegistration[]
+  invitations       EventInvitation[]
+  reports           EventReport[]
+  checkIns          CheckInRecord[]
+  checkInScans      CheckInScan[]
 
   @@index([status, startAt])
   @@index([visibility, status, startAt])
@@ -62,5 +71,6 @@ model Event {
   @@index([city, startAt])
   @@index([isFeatured, featuredAt])
   @@index([deletedAt])
+  @@index([moderationStatus, status, startAt])
   @@map("events")
 }
