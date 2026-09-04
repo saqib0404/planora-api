@@ -1,0 +1,21 @@
+model Notification {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @db.Uuid
+  type             NotificationType
+  title            String           @db.VarChar(200)
+  body             String           @db.VarChar(1000)
+  data             Json?
+  deduplicationKey String?          @unique @db.VarChar(200)
+  readAt           DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  emailDeliveries EmailOutbox[]
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt, createdAt])
+  @@index([userId, type, createdAt])
+  @@map("notifications")
+}

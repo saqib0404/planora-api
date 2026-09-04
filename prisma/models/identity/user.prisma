@@ -50,6 +50,8 @@ model User {
   checkInScansAsAttendee CheckInScan[] @relation("CheckInScanAttendee")
   checkInScansPerformed  CheckInScan[] @relation("CheckInScanScanner")
 
+  emailDeliveries EmailOutbox[]
+
   reviewsWritten Review[] @relation("ReviewAuthor")
 
   reviewsModerated Review[] @relation("ReviewModerator")

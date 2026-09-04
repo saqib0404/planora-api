@@ -1,0 +1,35 @@
+model EmailOutbox {
+  id                String              @id @default(uuid()) @db.Uuid
+  notificationId    String?             @db.Uuid
+  userId            String?             @db.Uuid
+  recipientEmail    String              @db.VarChar(320)
+  template          EmailTemplate
+  subject           String              @db.VarChar(300)
+  html              String              @db.Text
+  text              String              @db.Text
+  idempotencyKey    String              @unique @db.VarChar(256)
+  status            EmailDeliveryStatus @default(PENDING)
+  attemptCount      Int                 @default(0)
+  maxAttempts       Int                 @default(5)
+  availableAt       DateTime            @default(now())
+  lockedAt          DateTime?
+  lockedBy          String?             @db.VarChar(100)
+  providerMessageId String?             @db.VarChar(200)
+  lastErrorCode     String?             @db.VarChar(100)
+  lastErrorMessage  String?             @db.VarChar(1000)
+  sentAt            DateTime?
+  deadLetteredAt    DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  notification Notification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, availableAt, createdAt])
+  @@index([userId, createdAt])
+  @@index([recipientEmail, createdAt])
+  @@index([template, status, createdAt])
+  @@index([lockedAt, status])
+  @@map("email_outbox")
+}
